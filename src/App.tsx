@@ -6,12 +6,11 @@ import {
   useState,
   type FormEvent,
 } from "react";
+
 import {
   Activity,
   AlertTriangle,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bell,
   CarFront,
   Check,
@@ -19,6 +18,7 @@ import {
   CircleHelp,
   Clock3,
   Download,
+  Filter,
   Gauge,
   MapPin,
   Menu,
@@ -33,8 +33,6 @@ import {
   TrendingUp,
   X,
   Zap,
-  Construction,
-  Filter,
 } from "lucide-react";
 
 import CityMap from "./components/CityMap";
@@ -49,6 +47,7 @@ import type {
 } from "./types";
 
 type Theme = "light" | "dark";
+
 type Page =
   | "overview"
   | "incidents"
@@ -141,6 +140,7 @@ function severityLabel(severity: IncidentSeverity): string {
 function statusLabel(status: IncidentStatus): string {
   if (status === "investigating") return "Investigating";
   if (status === "resolved") return "Resolved";
+
   return "Open";
 }
 
@@ -148,9 +148,7 @@ function congestionClass(value: string): string {
   return value.toLowerCase();
 }
 
-function downloadCsv(
-  incidents: Incident[],
-): void {
+function downloadCsv(incidents: Incident[]): void {
   const headers = [
     "ID",
     "Location",
@@ -215,6 +213,7 @@ function MetricCard({
     <article className="metric-card">
       <div className="metric-top">
         <span className="metric-label">{title}</span>
+
         <span className={`metric-icon ${tone}`}>
           <Icon size={19} />
         </span>
@@ -366,7 +365,6 @@ function App() {
   });
 
   const [reporting, setReporting] = useState(false);
-
   const [toast, setToast] = useState("");
 
   const showToast = useCallback((message: string) => {
@@ -505,15 +503,18 @@ function App() {
     });
   }, [incidents, search, severityFilter]);
 
-  const selected = intersections.find(
-    (item) => item.id === selectedIntersection,
-  );
+ const selected = intersections.find(
+  (item) => item.id === selectedIntersection,
+);
 
   const trafficData = useMemo(() => {
     const points = dashboard?.trend ?? [];
 
     return points.slice(
-      Math.max(0, points.length - (chartHours === 6 ? 6 : 12)),
+      Math.max(
+        0,
+        points.length - (chartHours === 6 ? 6 : 12),
+      ),
     );
   }, [dashboard, chartHours]);
 
@@ -647,8 +648,11 @@ function App() {
         <div className="loading-logo">
           <Activity size={28} />
         </div>
+
         <h2>Aykel Connect</h2>
+
         <p>Connecting to community operations...</p>
+
         <div className="loading-bar">
           <span />
         </div>
@@ -738,6 +742,7 @@ function App() {
         <div className="sidebar-bottom">
           <div className="sidebar-status">
             <span className="connection-dot" />
+
             <div>
               <strong>System connected</strong>
               <span>API connection status</span>
@@ -754,10 +759,12 @@ function App() {
 
           <div className="profile-card">
             <div className="profile-avatar">AC</div>
+
             <div className="profile-info">
               <strong>Community Admin</strong>
               <span>Operations team</span>
             </div>
+
             <ShieldCheck size={17} />
           </div>
         </div>
@@ -786,6 +793,7 @@ function App() {
               <div className="breadcrumb">
                 Aykel Town <span>/</span> Operations
               </div>
+
               <h1>{pageTitle}</h1>
             </div>
           </div>
@@ -816,6 +824,7 @@ function App() {
               onClick={() => setNotificationsOpen(!notificationsOpen)}
             >
               <Bell size={18} />
+
               {activeIncidents.length > 0 && (
                 <span className="notification-dot" />
               )}
@@ -839,6 +848,7 @@ function App() {
             <div className="notification-panel">
               <div className="panel-heading">
                 <strong>Notifications</strong>
+
                 <button
                   className="icon-button"
                   onClick={() => setNotificationsOpen(false)}
@@ -856,6 +866,7 @@ function App() {
                 activeIncidents.slice(0, 5).map((incident) => (
                   <div className="notification-item" key={incident.id}>
                     <span className={`severity-dot ${incident.severity}`} />
+
                     <div>
                       <strong>{incident.type}</strong>
                       <span>{incident.location}</span>
@@ -874,7 +885,9 @@ function App() {
               <div className="eyebrow">
                 COMMUNITY OPERATIONS CENTER
               </div>
+
               <h2>Good day, Community Team</h2>
+
               <p>
                 Monitor local activity, review reports and coordinate responses.
               </p>
@@ -892,10 +905,12 @@ function App() {
           {error && (
             <div className="error-banner">
               <AlertTriangle size={18} />
+
               <div>
                 <strong>Connection problem</strong>
                 <span>{error}</span>
               </div>
+
               <button
                 className="secondary-button"
                 onClick={() => void refresh(true)}
@@ -909,6 +924,7 @@ function App() {
             <span className="demo-icon">
               <Activity size={16} />
             </span>
+
             <span>
               <strong>Demonstration environment</strong>
               Traffic readings, intersection locations and signal controls
@@ -1000,6 +1016,7 @@ function App() {
                         trafficData.at(-1)?.volume ?? 0,
                       )}
                     </strong>
+
                     <span>vehicles per hour · latest reading</span>
                   </div>
 
@@ -1009,7 +1026,11 @@ function App() {
                   />
 
                   <div className="chart-footer">
-                    <span><span className="legend-dot green" />Traffic volume</span>
+                    <span>
+                      <span className="legend-dot green" />
+                      Traffic volume
+                    </span>
+
                     <span>Historical demo data</span>
                   </div>
                 </div>
@@ -1058,6 +1079,7 @@ function App() {
                       <h3>Recommendations</h3>
                       <p>Automated demonstration insights</p>
                     </div>
+
                     <span className="recommendation-icon">
                       <Zap size={18} />
                     </span>
@@ -1068,9 +1090,11 @@ function App() {
                       {dashboard.recommendations.map((item) => (
                         <div className="recommendation-item" key={item.id}>
                           <span className={`recommendation-priority ${item.priority}`} />
+
                           <div>
                             <strong>{item.title}</strong>
                             <p>{item.reason}</p>
+
                             <button
                               className="text-button"
                               onClick={() => {
@@ -1093,7 +1117,9 @@ function App() {
                     <div className="empty-state">
                       <Check size={27} />
                       <strong>No recommendations</strong>
-                      <span>There are no current system recommendations.</span>
+                      <span>
+                        There are no current system recommendations.
+                      </span>
                     </div>
                   )}
                 </div>
@@ -1122,6 +1148,7 @@ function App() {
               <div className="table-toolbar">
                 <div className="search-box">
                   <Search size={17} />
+
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
@@ -1131,6 +1158,7 @@ function App() {
 
                 <div className="filter-control">
                   <Filter size={15} />
+
                   <select
                     value={severityFilter}
                     onChange={(event) => setSeverityFilter(event.target.value)}
@@ -1179,7 +1207,9 @@ function App() {
                 <div>
                   <div className="eyebrow">DEMONSTRATION NETWORK</div>
                   <h3>Traffic monitoring</h3>
-                  <p>Simulated readings from the demonstration intersections.</p>
+                  <p>
+                    Simulated readings from the demonstration intersections.
+                  </p>
                 </div>
 
                 <span className="demo-tag">SIMULATED DATA</span>
@@ -1188,6 +1218,7 @@ function App() {
               <div className="table-toolbar">
                 <div className="search-box">
                   <Search size={17} />
+
                   <input
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
@@ -1213,6 +1244,7 @@ function App() {
                     </div>
 
                     <h4>{intersection.name}</h4>
+
                     <span className="intersection-district">
                       <MapPin size={13} />
                       {intersection.district}
@@ -1223,14 +1255,17 @@ function App() {
                         <span>Speed</span>
                         <strong>{intersection.speed} km/h</strong>
                       </div>
+
                       <div>
                         <span>Vehicles/hour</span>
                         <strong>{formatNumber(intersection.vehiclesPerHour)}</strong>
                       </div>
+
                       <div>
                         <span>Waiting time</span>
                         <strong>{intersection.waitSeconds}s</strong>
                       </div>
+
                       <div>
                         <span>Signal phase</span>
                         <strong>{intersection.signalPhase}</strong>
@@ -1240,7 +1275,10 @@ function App() {
                     <div className="intersection-card-footer">
                       <span className="signal-mode">
                         <span className={`signal-dot ${intersection.mode}`} />
-                        {intersection.mode === "adaptive" ? "Adaptive" : "Fixed"} mode
+
+                        {intersection.mode === "adaptive"
+                          ? "Adaptive"
+                          : "Fixed"} mode
                       </span>
 
                       <button
@@ -1303,6 +1341,7 @@ function App() {
                   <div>
                     <div className="eyebrow">TRAFFIC ANALYTICS</div>
                     <h3>Traffic volume history</h3>
+
                     <p>
                       Source: {dashboard?.trendSource ?? "modeled"} demonstration data
                     </p>
@@ -1335,11 +1374,13 @@ function App() {
 
                     <div>
                       <strong>60-minute demonstration forecast</strong>
+
                       <p>
                         Predicted volume:{" "}
                         {formatNumber(dashboard.forecast.predictedVolume)}
                         {" vehicles/hour"}
                       </p>
+
                       <span>
                         Expected direction: {dashboard.forecast.direction}
                         {" · "}
@@ -1495,6 +1536,7 @@ function App() {
                   }
                   placeholder="Describe the issue and any useful details..."
                 />
+
                 <span className="character-count">
                   {report.description.length}/500
                 </span>

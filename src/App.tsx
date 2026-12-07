@@ -504,10 +504,9 @@ function App() {
   }, [incidents, search, severityFilter]);
 
 const selected = useMemo(
-  () => intersections.find((item) => item.id === selectedIntersection) ?? null,
+  () => intersections.find((item) => item.id === selectedIntersection),
   [intersections, selectedIntersection],
 );
-
   const trafficData = useMemo(() => {
     const points = dashboard?.trend ?? [];
 

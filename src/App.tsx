@@ -1,6 +1,6 @@
 
 import {
-  useCallback,
+  useCallback
   useEffect,
   useMemo,
   useState,

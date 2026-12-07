@@ -503,8 +503,9 @@ function App() {
     });
   }, [incidents, search, severityFilter]);
 
- const selected = intersections.find(
-  (item) => item.id === selectedIntersection,
+const selected = useMemo(
+  () => intersections.find((item) => item.id === selectedIntersection) ?? null,
+  [intersections, selectedIntersection],
 );
 
   const trafficData = useMemo(() => {

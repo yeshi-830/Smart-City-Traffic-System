@@ -4,7 +4,7 @@ import {
   useEffect,
   useMemo,
   useState,
-  type FormEvent,
+  type FormEvent
 } from "react";
 
 import {

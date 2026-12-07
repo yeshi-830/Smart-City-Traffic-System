@@ -511,7 +511,7 @@ function App() {
     const points = dashboard?.trend ?? [];
 
     return points.slice(
-      Math.max ndjjdjdjdjjdjdjdjdjdjdjjd
+      Math.max ndjjdjdjdjjdjdjdjdjdjdj
         0,
         points.length - (chartHours === 6 ? 6 : 12),
       ),

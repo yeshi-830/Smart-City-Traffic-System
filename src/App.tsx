@@ -6,7 +6,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-sggggggg
+sggggg
 import {
   Activity,
   AlertTriangle,

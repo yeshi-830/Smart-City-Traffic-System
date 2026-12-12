@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import {
-  Activity,mddmszmvxbm
+  Activity,
   AlertTriangle,
   ArrowRight,
   Bell,

@@ -186,7 +186,7 @@ function downloadCsv(incidents: Incident[]): void {
   const anchor = document.createElement("a");
 
   anchor.href = url;
-  anchor.download = `aykel-connect-incidents-${new Date()
+  anchor.download = `flowcity-incidents-${new Date()
     .toISOString()
     .slice(0, 10)}.csv`;
 
@@ -330,7 +330,7 @@ function App() {
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      const saved = localStorage.getItem("aykel-connect-theme");
+      const saved = localStorage.getItem("flowcity-theme");
 
       return saved === "dark" ? "dark" : "light";
     } catch {
@@ -346,6 +346,8 @@ function App() {
 
   const [search, setSearch] = useState("");
   const [severityFilter, setSeverityFilter] =
+    useState("all");
+  const [statusFilter, setStatusFilter] =
     useState("all");
 
   const [selectedIntersection, setSelectedIntersection] =
@@ -449,7 +451,7 @@ function App() {
 
     try {
       localStorage.setItem(
-        "aykel-connect-theme",
+        "flowcity-theme",
         theme,
       );
     } catch {
@@ -463,6 +465,20 @@ function App() {
     }, 30_000);
 
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    function closeOverlays(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+
+      setReportOpen(false);
+      setNotificationsOpen(false);
+      setMobileMenuOpen(false);
+    }
+
+    window.addEventListener("keydown", closeOverlays);
+
+    return () => window.removeEventListener("keydown", closeOverlays);
   }, []);
 
   const intersections = dashboard?.intersections ?? [];
@@ -499,14 +515,14 @@ function App() {
         severityFilter === "all" ||
         incident.severity === severityFilter;
 
-      return matchesSearch && matchesSeverity;
-    });
-  }, [incidents, search, severityFilter]);
+      const matchesStatus =
+        statusFilter === "all" ||
+        incident.status === statusFilter;
 
-const selected = useMemo(
-  () => intersections.find((item) => item.id === selectedIntersection),
-  [intersections, selectedIntersection],
-);
+      return matchesSearch && matchesSeverity && matchesStatus;
+    });
+  }, [incidents, search, severityFilter, statusFilter]);
+
   const trafficData = useMemo(() => {
     const points = dashboard?.trend ?? [];
 
@@ -623,6 +639,8 @@ const selected = useMemo(
     setPage(nextPage);
     setMobileMenuOpen(false);
     setSearch("");
+    setSeverityFilter("all");
+    setStatusFilter("all");
   }
 
   const pageTitle = {
@@ -649,7 +667,7 @@ const selected = useMemo(
           <Activity size={28} />
         </div>
 
-        <h2>Aykel Connect</h2>
+        <h2>FlowCity</h2>
 
         <p>Connecting to community operations...</p>
 
@@ -669,7 +687,7 @@ const selected = useMemo(
           </div>
 
           <div className="brand-copy">
-            <strong>Aykel Connect</strong>
+            <strong>FlowCity</strong>
             <span>COMMUNITY OPERATIONS</span>
           </div>
 
@@ -688,7 +706,7 @@ const selected = useMemo(
           </div>
 
           <div>
-            <strong>Aykel Town</strong>
+            <strong>Addis Ababa</strong>
             <span>Community workspace</span>
           </div>
 
@@ -791,7 +809,7 @@ const selected = useMemo(
 
             <div>
               <div className="breadcrumb">
-                Aykel Town <span>/</span> Operations
+                Addis Ababa <span>/</span> Operations
               </div>
 
               <h1>{pageTitle}</h1>
@@ -1172,6 +1190,21 @@ const selected = useMemo(
                   </select>
                 </div>
 
+                <div className="filter-control">
+                  <Activity size={15} />
+
+                  <select
+                    value={statusFilter}
+                    onChange={(event) => setStatusFilter(event.target.value)}
+                    aria-label="Filter by status"
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="open">Open</option>
+                    <option value="investigating">Investigating</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
+
                 <button
                   className="secondary-button"
                   onClick={() => downloadCsv(filteredIncidents)}
@@ -1396,7 +1429,7 @@ const selected = useMemo(
           <footer className="dashboard-footer">
             <div>
               <span className="footer-status-dot" />
-              Connected to Aykel Connect API
+              Connected to FlowCity API
             </div>
 
             <span>

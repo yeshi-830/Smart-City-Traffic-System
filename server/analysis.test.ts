@@ -59,18 +59,26 @@ test("traffic analysis calculates averages, peak hour, and unusual increase", ()
 });
 
 test("manual trend includes only manual observations and no modeled gaps", () => {
-  const manualAtEight = observation(
+  const manualAtEight = {
+    ...observation(
     100,
     30,
     "2026-01-01T08:00:00.000Z",
     1,
-  );
-  const manualAtNine = observation(
+    ),
+    sourceId: "manual",
+    sourceType: "manual" as const,
+  };
+  const manualAtNine = {
+    ...observation(
     160,
     28,
     "2026-01-01T09:00:00.000Z",
     2,
-  );
+    ),
+    sourceId: "manual",
+    sourceType: "manual" as const,
+  };
   const simulated = {
     ...manualAtEight,
     id: 3,

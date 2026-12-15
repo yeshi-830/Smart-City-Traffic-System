@@ -641,6 +641,347 @@ export function recordTrafficReadings(
   }
 }
 
+export function listRoads(): Road[] {
+  return database.prepare(`
+    SELECT
+      id,
+      name,
+      name_source AS nameSource,
+      location_status AS locationStatus,
+      created_at AS createdAt,
+      updated_at AS updatedAt
+    FROM roads
+    ORDER BY name
+  `).all() as unknown as Road[];
+}
+
+export function listDataSources(): DataSource[] {
+  return database.prepare(`
+    SELECT
+      id,
+      name,
+      source_type AS sourceType,
+      description,
+      is_active AS isActive,
+      created_at AS createdAt
+    FROM data_sources
+    ORDER BY source_type, name
+  `).all().map((row) => {
+    const source = row as unknown as Omit<DataSource, "isActive"> & { isActive: number };
+    return { ...source, isActive: source.isActive === 1 };
+  });
+}
+
+export interface ObservationInput {
+  intersectionId: string;
+  sourceId: "manual" | "simulated" | "external" | string;
+  observedAt: string;
+  vehicleCount: number;
+  cars: number;
+  buses: number;
+  motorcycles: number;
+  bicycles: number;
+  trucks: number;
+  otherVehicles: number;
+  averageSpeedKmh: number;
+  notes: string;
+  recordedBy?: string | null;
+}
+
+export function addTrafficObservation(input: ObservationInput): TrafficObservation {
+  const result = database.prepare(`
+    INSERT INTO traffic_observations (
+      intersection_id, source_id, observed_at, vehicle_count,
+      cars, buses, motorcycles, bicycles, trucks, other_vehicles,
+      average_speed_kmh, notes, recorded_by
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    input.intersectionId,
+    input.sourceId,
+    input.observedAt,
+    input.vehicleCount,
+    input.cars,
+    input.buses,
+    input.motorcycles,
+    input.bicycles,
+    input.trucks,
+    input.otherVehicles,
+    input.averageSpeedKmh,
+    input.notes,
+    input.recordedBy ?? null,
+  );
+
+  return getTrafficObservation(Number(result.lastInsertRowid))!;
+}
+
+export function getTrafficObservation(id: number): TrafficObservation | undefined {
+  return database.prepare(`
+    SELECT
+      o.id,
+      o.intersection_id AS intersectionId,
+      o.source_id AS sourceId,
+      s.source_type AS sourceType,
+      o.observed_at AS observedAt,
+      o.vehicle_count AS vehicleCount,
+      o.cars,
+      o.buses,
+      o.motorcycles,
+      o.bicycles,
+      o.trucks,
+      o.other_vehicles AS otherVehicles,
+      o.average_speed_kmh AS averageSpeedKmh,
+      o.notes,
+      o.recorded_by AS recordedBy,
+      o.recorded_at AS recordedAt
+    FROM traffic_observations o
+    JOIN data_sources s ON s.id = o.source_id
+    WHERE o.id = ?
+  `).get(id) as TrafficObservation | undefined;
+}
+
+export function listTrafficObservations(
+  intersectionId?: string,
+  sourceId?: string,
+  limit = 100,
+): TrafficObservation[] {
+  const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+  const where: string[] = [];
+  const parameters: unknown[] = [];
+
+  if (intersectionId) {
+    where.push("o.intersection_id = ?");
+    parameters.push(intersectionId);
+  }
+  if (sourceId) {
+    where.push("o.source_id = ?");
+    parameters.push(sourceId);
+  }
+
+  parameters.push(safeLimit);
+  return database.prepare(`
+    SELECT
+      o.id,
+      o.intersection_id AS intersectionId,
+      o.source_id AS sourceId,
+      s.source_type AS sourceType,
+      o.observed_at AS observedAt,
+      o.vehicle_count AS vehicleCount,
+      o.cars,
+      o.buses,
+      o.motorcycles,
+      o.bicycles,
+      o.trucks,
+      o.other_vehicles AS otherVehicles,
+      o.average_speed_kmh AS averageSpeedKmh,
+      o.notes,
+      o.recorded_by AS recordedBy,
+      o.recorded_at AS recordedAt
+    FROM traffic_observations o
+    JOIN data_sources s ON s.id = o.source_id
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+    ORDER BY o.observed_at DESC, o.id DESC
+    LIMIT ?
+  `).all(...parameters) as unknown as TrafficObservation[];
+}
+
+export interface AnalysisInput {
+  intersectionId: string | null;
+  sourceId: string;
+  method: string;
+  periodStart: string;
+  periodEnd: string;
+  averageVolume: number;
+  averageSpeedKmh: number;
+  congestion: "Clear" | "Moderate" | "Heavy" | "Severe";
+  peakHour: string | null;
+  unusualIncrease: boolean;
+  thresholds: string;
+}
+
+export function addTrafficAnalysis(input: AnalysisInput): TrafficAnalysisRecord {
+  const result = database.prepare(`
+    INSERT INTO traffic_analysis (
+      intersection_id, source_id, method, period_start, period_end,
+      average_volume, average_speed_kmh, congestion, peak_hour,
+      unusual_increase, thresholds
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    input.intersectionId,
+    input.sourceId,
+    input.method,
+    input.periodStart,
+    input.periodEnd,
+    input.averageVolume,
+    input.averageSpeedKmh,
+    input.congestion,
+    input.peakHour,
+    input.unusualIncrease ? 1 : 0,
+    input.thresholds,
+  );
+
+  return getTrafficAnalysis(Number(result.lastInsertRowid))!;
+}
+
+export function getTrafficAnalysis(id: number): TrafficAnalysisRecord | undefined {
+  const record = database.prepare(`
+    SELECT
+      id,
+      intersection_id AS intersectionId,
+      source_id AS sourceId,
+      method,
+      period_start AS periodStart,
+      period_end AS periodEnd,
+      average_volume AS averageVolume,
+      average_speed_kmh AS averageSpeedKmh,
+      congestion,
+      peak_hour AS peakHour,
+      unusual_increase AS unusualIncrease,
+      thresholds,
+      created_at AS createdAt
+    FROM traffic_analysis
+    WHERE id = ?
+  `).get(id) as
+    | (Omit<TrafficAnalysisRecord, "unusualIncrease"> & { unusualIncrease: number })
+    | undefined;
+
+  return record
+    ? { ...record, unusualIncrease: record.unusualIncrease === 1 }
+    : undefined;
+}
+
+export function listTrafficAnalysis(
+  intersectionId?: string,
+  limit = 100,
+): TrafficAnalysisRecord[] {
+  const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+  const records = intersectionId
+    ? database.prepare(`
+        SELECT
+          id,
+          intersection_id AS intersectionId,
+          source_id AS sourceId,
+          method,
+          period_start AS periodStart,
+          period_end AS periodEnd,
+          average_volume AS averageVolume,
+          average_speed_kmh AS averageSpeedKmh,
+          congestion,
+          peak_hour AS peakHour,
+          unusual_increase AS unusualIncrease,
+          thresholds,
+          created_at AS createdAt
+        FROM traffic_analysis
+        WHERE intersection_id = ?
+        ORDER BY period_end DESC, id DESC
+        LIMIT ?
+      `).all(intersectionId, safeLimit)
+    : database.prepare(`
+        SELECT
+          id,
+          intersection_id AS intersectionId,
+          source_id AS sourceId,
+          method,
+          period_start AS periodStart,
+          period_end AS periodEnd,
+          average_volume AS averageVolume,
+          average_speed_kmh AS averageSpeedKmh,
+          congestion,
+          peak_hour AS peakHour,
+          unusual_increase AS unusualIncrease,
+          thresholds,
+          created_at AS createdAt
+        FROM traffic_analysis
+        ORDER BY period_end DESC, id DESC
+        LIMIT ?
+      `).all(safeLimit);
+
+  return (records as unknown as Array<
+    Omit<TrafficAnalysisRecord, "unusualIncrease"> & { unusualIncrease: number }
+  >).map((record) => ({
+    ...record,
+    unusualIncrease: record.unusualIncrease === 1,
+  }));
+}
+
+export interface AlertInput {
+  intersectionId?: string | null;
+  observationId?: number | null;
+  alertType: TrafficAlert["alertType"];
+  severity: TrafficAlert["severity"];
+  title: string;
+  message: string;
+}
+
+export function addTrafficAlert(input: AlertInput): TrafficAlert {
+  const result = database.prepare(`
+    INSERT INTO traffic_alerts (
+      intersection_id, observation_id, alert_type, severity, title, message
+    ) VALUES (?, ?, ?, ?, ?, ?)
+  `).run(
+    input.intersectionId ?? null,
+    input.observationId ?? null,
+    input.alertType,
+    input.severity,
+    input.title,
+    input.message,
+  );
+
+  return getTrafficAlert(Number(result.lastInsertRowid))!;
+}
+
+export function getTrafficAlert(id: number): TrafficAlert | undefined {
+  return database.prepare(`
+    SELECT
+      id,
+      intersection_id AS intersectionId,
+      observation_id AS observationId,
+      alert_type AS alertType,
+      severity,
+      title,
+      message,
+      status,
+      created_at AS createdAt,
+      updated_at AS updatedAt
+    FROM traffic_alerts
+    WHERE id = ?
+  `).get(id) as TrafficAlert | undefined;
+}
+
+export function listTrafficAlerts(status?: TrafficAlert["status"]): TrafficAlert[] {
+  return status
+    ? database.prepare(`
+        SELECT
+          id, intersection_id AS intersectionId, observation_id AS observationId,
+          alert_type AS alertType, severity, title, message, status,
+          created_at AS createdAt, updated_at AS updatedAt
+        FROM traffic_alerts
+        WHERE status = ?
+        ORDER BY created_at DESC
+      `).all(status) as unknown as TrafficAlert[]
+    : database.prepare(`
+        SELECT
+          id, intersection_id AS intersectionId, observation_id AS observationId,
+          alert_type AS alertType, severity, title, message, status,
+          created_at AS createdAt, updated_at AS updatedAt
+        FROM traffic_alerts
+        ORDER BY created_at DESC
+        LIMIT 200
+      `).all() as unknown as TrafficAlert[];
+}
+
+export function updateTrafficAlertStatus(
+  id: number,
+  status: TrafficAlert["status"],
+): boolean {
+  const result = database.prepare(`
+    UPDATE traffic_alerts
+    SET status = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+    WHERE id = ?
+  `).run(status, id);
+
+  return result.changes > 0;
+}
+
 export function checkDatabaseConnection(): void {
   database.prepare("SELECT 1").get();
 }

@@ -1448,6 +1448,167 @@ function App() {
             </section>
           )}
 
+          {page === "data" && (
+            <section className="panel full-panel">
+              <div className="panel-header">
+                <div>
+                  <div className="eyebrow">AUTHORIZED FIELD INPUT</div>
+                  <h3>Manual traffic observation</h3>
+                  <p>Record an operator-observed count and average speed.</p>
+                </div>
+                <span className="demo-tag">MANUAL DATA</span>
+              </div>
+
+              <form className="observation-form" onSubmit={submitObservation}>
+                <label>
+                  Intersection *
+                  <select
+                    required
+                    value={observation.intersectionId}
+                    onChange={(event) =>
+                      setObservation({ ...observation, intersectionId: event.target.value })
+                    }
+                  >
+                    <option value="">Select a monitored intersection</option>
+                    {intersections.map((intersection) => (
+                      <option key={intersection.id} value={intersection.id}>
+                        {intersection.name} — {intersection.district}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label>
+                  Observation time (UTC) *
+                  <input
+                    required
+                    type="datetime-local"
+                    value={observation.observedAt}
+                    onChange={(event) =>
+                      setObservation({ ...observation, observedAt: event.target.value })
+                    }
+                  />
+                </label>
+
+                {([
+                  ["cars", "Cars"],
+                  ["buses", "Buses"],
+                  ["motorcycles", "Motorcycles"],
+                  ["bicycles", "Bicycles"],
+                  ["trucks", "Trucks"],
+                  ["otherVehicles", "Other vehicles"],
+                ] as const).map(([field, label]) => (
+                  <label key={field}>
+                    {label}
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={observation[field]}
+                      onChange={(event) =>
+                        setObservation({ ...observation, [field]: event.target.value })
+                      }
+                    />
+                  </label>
+                ))}
+
+                <label>
+                  Average speed (km/h) *
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    max="300"
+                    step="0.1"
+                    value={observation.averageSpeedKmh}
+                    onChange={(event) =>
+                      setObservation({ ...observation, averageSpeedKmh: event.target.value })
+                    }
+                  />
+                </label>
+
+                <label>
+                  Notes
+                  <textarea
+                    maxLength={500}
+                    value={observation.notes}
+                    onChange={(event) =>
+                      setObservation({ ...observation, notes: event.target.value })
+                    }
+                    placeholder="Weather, road works, queues or unusual conditions..."
+                  />
+                </label>
+
+                <label>
+                  Authorized operator key *
+                  <input
+                    required
+                    type="password"
+                    value={operatorKey}
+                    onChange={(event) => setOperatorKey(event.target.value)}
+                    placeholder="Configured server operator key"
+                  />
+                </label>
+
+                <div className="observation-actions">
+                  <button type="submit" className="primary-button" disabled={submittingObservation}>
+                    {submittingObservation ? "Submitting..." : "Submit manual observation"}
+                  </button>
+                  <button type="button" className="secondary-button" onClick={() => void generateSimulatedObservation()}>
+                    Generate simulated observation
+                  </button>
+                </div>
+              </form>
+
+              <div className="data-sources-list">
+                <strong>Recent observations</strong>
+                {(dashboard?.observations ?? []).slice(0, 8).map((item) => (
+                  <div className="data-source-row" key={item.id}>
+                    <span className={`severity-dot ${item.sourceType}`} />
+                    <div>
+                      <strong>{item.vehicleCount} vehicles · {item.averageSpeedKmh} km/h</strong>
+                      <span>{item.sourceType === "simulated" ? "SIMULATED" : item.sourceType.toUpperCase()} · {formatTime(item.observedAt)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {page === "alerts" && (
+            <section className="panel full-panel">
+              <div className="panel-header">
+                <div>
+                  <div className="eyebrow">RULE-BASED ALERTS</div>
+                  <h3>Traffic alerts</h3>
+                  <p>Alerts derived from observed data and configured thresholds.</p>
+                </div>
+                <span className="demo-tag">NOTIFICATION RULES</span>
+              </div>
+
+              <div className="incident-list">
+                {(dashboard?.alerts ?? []).length === 0 ? (
+                  <div className="empty-state">
+                    <ShieldCheck size={28} />
+                    <strong>No open alerts</strong>
+                    <span>Run traffic analysis to evaluate the latest observations.</span>
+                  </div>
+                ) : (
+                  (dashboard?.alerts ?? []).map((alert) => (
+                    <article className="incident-row" key={alert.id}>
+                      <span className={`severity-dot ${alert.severity}`} />
+                      <div className="incident-row-main">
+                        <strong>{alert.title}</strong>
+                        <p>{alert.message}</p>
+                        <small>{formatTime(alert.createdAt)} · {alert.status}</small>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            </section>
+          )}
+
           {page === "analytics" && (
             <>
               <section className="metrics-grid analytics-metrics">

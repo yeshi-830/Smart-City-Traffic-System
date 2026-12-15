@@ -400,9 +400,9 @@ function buildDashboard() {
   const averageSpeed = Math.round(readings.reduce((total, item) => total + item.speed, 0) / readings.length);
   const severeCount = readings.filter((item) => item.congestion === "Severe").length;
 
-  const trafficTrend = buildTrafficTrendFromHistory(listTrafficHistory(undefined, 1000), intersections);
-  const trend = trafficTrend.points;
   const observations = listTrafficObservations(undefined, undefined, 100);
+  const manualTrafficTrend = buildManualTrafficTrend(observations);
+  const trend = manualTrafficTrend.points;
   const analyses = listTrafficAnalysis(undefined, 50);
   const alerts = listTrafficAlerts("open");
 
@@ -424,8 +424,8 @@ function buildDashboard() {
     alerts: alerts.slice(0, 20),
     recommendations: buildTrafficRecommendations(readings, incidents.slice(0, 8)),
     trend,
-    trendSource: trafficTrend.source,
-    forecast: buildTrafficForecast(trend),
+    trendSource: manualTrafficTrend.source,
+    forecast: manualTrafficTrend.source === "manual" ? buildTrafficForecast(trend) : null,
     updatedAt: new Date().toISOString(),
     dataMode: "simulated",
   };

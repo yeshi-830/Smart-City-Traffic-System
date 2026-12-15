@@ -52,6 +52,8 @@ type Page =
   | "overview"
   | "incidents"
   | "monitoring"
+  | "data"
+  | "alerts"
   | "analytics";
 
 const API_TIMEOUT = 12_000;
@@ -365,6 +367,20 @@ function App() {
     description: "",
     intersectionId: "",
   });
+
+  const [observation, setObservation] = useState({
+    intersectionId: "",
+    observedAt: new Date().toISOString().slice(0, 16),
+    cars: "0",
+    buses: "0",
+    motorcycles: "0",
+    bicycles: "0",
+    trucks: "0",
+    otherVehicles: "0",
+    averageSpeedKmh: "0",
+    notes: "",
+  });
+  const [submittingObservation, setSubmittingObservation] = useState(false);
 
   const [reporting, setReporting] = useState(false);
   const [toast, setToast] = useState("");

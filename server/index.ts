@@ -2,21 +2,33 @@ import express from "express";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
+  addTrafficAlert,
+  addTrafficObservation,
+  addTrafficAnalysis,
   addIncident,
   checkDatabaseConnection,
   countActiveIncidents,
+  getTrafficAlert,
+  getTrafficObservation,
   getIncident,
   getIntersection,
+  listTrafficAlerts,
   listIncidents,
   listIntersections,
+  listRoads,
+  listDataSources,
+  listTrafficObservations,
+  listTrafficAnalysis,
   listTrafficHistory,
   recordTrafficReadings,
   updateIncidentStatus,
+  updateTrafficAlertStatus,
   updateSignalMode,
   type IncidentSeverity,
   type IncidentStatus,
 } from "./database.js";
 import { buildTrafficForecast, buildTrafficRecommendations, buildTrafficTrendFromHistory, getTrafficReading } from "./traffic.js";
+import { analyzeTrafficObservations } from "./analysis.js";
 
 const app = express();
 const port = Number(process.env.PORT ?? 4000);
@@ -45,6 +57,334 @@ app.get("/api/health", (_request, response) => {
   });
 });
 
+app.get("/api/roads", (_request, response) => {
+  response.json(listRoads());
+});
+
+app.get("/api/data-sources", (_request, response) => {
+  response.json(listDataSources());
+});
+app.get("/api/sources", (_request, response) => {
+  response.json(listDataSources());
+});
+
+function isUtcTimestamp(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return false;
+  return !Number.isNaN(new Date(value).getTime());
+}
+
+app.get("/api/traffic/observations", (request, response) => {
+  const intersectionId =
+    typeof request.query.intersectionId === "string"
+      ? request.query.intersectionId
+      : undefined;
+  const sourceId =
+    typeof request.query.sourceId === "string"
+      ? request.query.sourceId
+      : undefined;
+  const limit = request.query.limit === undefined ? 100 : Number(request.query.limit);
+
+  if (intersectionId && !getIntersection(intersectionId)) {
+    response.status(404).json({ error: "Intersection not found." });
+    return;
+  }
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    response.status(400).json({ error: "Limit must be a whole number between 1 and 1000." });
+    return;
+  }
+
+  response.json({
+    dataMode: "mixed",
+    observations: listTrafficObservations(intersectionId, sourceId, limit),
+  });
+});
+
+app.post("/api/traffic/observations", (request, response) => {
+  const body = request.body as Record<string, unknown>;
+  const operatorKey = process.env.AYKEL_OPERATOR_KEY;
+  const suppliedKey = request.header("x-aykel-operator-key");
+
+  if (!operatorKey || suppliedKey !== operatorKey) {
+    response.status(503).json({
+      error: "Manual observations require a configured authorized operator key.",
+    });
+    return;
+  }
+
+  const intersectionId =
+    typeof body.intersectionId === "string" ? body.intersectionId : "";
+  if (!getIntersection(intersectionId)) {
+    response.status(400).json({ error: "Choose a valid monitored intersection." });
+    return;
+  }
+  if (!isUtcTimestamp(body.observedAt)) {
+    response.status(400).json({ error: "Observation time must be a valid UTC ISO timestamp." });
+    return;
+  }
+
+  const categoryNames = [
+    "cars",
+    "buses",
+    "motorcycles",
+    "bicycles",
+    "trucks",
+    "otherVehicles",
+  ] as const;
+  const categories = Object.fromEntries(categoryNames.map((name) => [
+    name,
+    typeof body[name] === "number" ? body[name] : 0,
+  ])) as Record<(typeof categoryNames)[number], number>;
+
+  if (categoryNames.some((name) =>
+    !Number.isSafeInteger(categories[name]) || categories[name] < 0
+  )) {
+    response.status(400).json({ error: "Vehicle categories must be non-negative whole numbers." });
+    return;
+  }
+
+  const vehicleCount = categoryNames.reduce(
+    (total, name) => total + categories[name],
+    0,
+  );
+  if (typeof body.averageSpeedKmh !== "number"
+    || !Number.isFinite(body.averageSpeedKmh)
+    || body.averageSpeedKmh < 0
+    || body.averageSpeedKmh > 300) {
+    response.status(400).json({ error: "Average speed must be between 0 and 300 km/h." });
+    return;
+  }
+
+  const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 500) : "";
+  const observedAt = new Date(body.observedAt).toISOString();
+
+  try {
+    const observation = addTrafficObservation({
+      intersectionId,
+      sourceId: "manual",
+      observedAt,
+      vehicleCount,
+      cars: categories.cars,
+      buses: categories.buses,
+      motorcycles: categories.motorcycles,
+      bicycles: categories.bicycles,
+      trucks: categories.trucks,
+      otherVehicles: categories.otherVehicles,
+      averageSpeedKmh: body.averageSpeedKmh,
+      notes,
+    });
+    response.status(201).json({
+      dataMode: "manual",
+      observation,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("UNIQUE constraint")) {
+      response.status(409).json({
+        error: "A manual observation already exists for this intersection and time.",
+      });
+      return;
+    }
+    throw error;
+  }
+});
+
+app.post("/api/traffic/observations/simulate", (request, response) => {
+  const simulatedEnabled =
+    process.env.NODE_ENV === "test"
+    || process.env.ALLOW_SIMULATED_DATA !== "false";
+
+  if (!simulatedEnabled) {
+    response.status(403).json({
+      error: "Simulated observations are disabled by server configuration.",
+    });
+    return;
+  }
+
+  const intersectionId =
+    typeof request.body?.intersectionId === "string"
+      ? request.body.intersectionId
+      : listIntersections()[0]?.id;
+  const intersection = intersectionId ? getIntersection(intersectionId) : undefined;
+  if (!intersection) {
+    response.status(404).json({ error: "Intersection not found." });
+    return;
+  }
+
+  const reading = getTrafficReading(intersection);
+  const categoryNames = ["cars", "buses", "motorcycles", "bicycles", "trucks", "otherVehicles"] as const;
+  const remaining = Math.max(reading.vehiclesPerHour, 1);
+  const cars = Math.round(remaining * 0.62);
+  const buses = Math.round(remaining * 0.12);
+  const motorcycles = Math.round(remaining * 0.11);
+  const bicycles = Math.round(remaining * 0.05);
+  const trucks = Math.round(remaining * 0.07);
+  const otherVehicles = remaining - cars - buses - motorcycles - bicycles - trucks;
+  const categories: Record<(typeof categoryNames)[number], number> = {
+    cars,
+    buses,
+    motorcycles,
+    bicycles,
+    trucks,
+    otherVehicles,
+  };
+  const vehicleCount = categoryNames.reduce((total, name) => total + categories[name], 0);
+  const observation = addTrafficObservation({
+    intersectionId: intersection.id,
+    sourceId: "simulated",
+    observedAt: new Date().toISOString(),
+    vehicleCount,
+    cars,
+    buses,
+    motorcycles,
+    bicycles,
+    trucks,
+    otherVehicles,
+    averageSpeedKmh: reading.speed,
+    notes: "Generated by the development and testing simulator.",
+  });
+
+  response.status(201).json({
+    dataMode: "simulated",
+    observation,
+  });
+});
+
+app.get("/api/traffic/observations/:id", (request, response) => {
+  const id = Number(request.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    response.status(400).json({ error: "A valid observation ID is required." });
+    return;
+  }
+  const observation = getTrafficObservation(id);
+  if (!observation) {
+    response.status(404).json({ error: "Traffic observation not found." });
+    return;
+  }
+  response.json({
+    dataMode: observation.sourceType,
+    observation,
+  });
+});
+
+app.get("/api/observations", (request, response) => {
+  const intersectionId =
+    typeof request.query.intersectionId === "string"
+      ? request.query.intersectionId
+      : undefined;
+  response.json({
+    dataMode: "mixed",
+    observations: listTrafficObservations(intersectionId, undefined, 100),
+  });
+});
+
+app.get("/api/traffic/analysis", (request, response) => {
+  const intersectionId =
+    typeof request.query.intersectionId === "string"
+      ? request.query.intersectionId
+      : undefined;
+  const limit = request.query.limit === undefined ? 100 : Number(request.query.limit);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    response.status(400).json({ error: "Limit must be a whole number between 1 and 1000." });
+    return;
+  }
+  response.json({
+    dataMode: "derived",
+    analyses: listTrafficAnalysis(intersectionId, limit),
+  });
+});
+
+app.post("/api/traffic/analysis", (request, response) => {
+  const body = request.body as Record<string, unknown>;
+  const intersectionId =
+    typeof body.intersectionId === "string" ? body.intersectionId : null;
+  if (intersectionId && !getIntersection(intersectionId)) {
+    response.status(404).json({ error: "Intersection not found." });
+    return;
+  }
+  if (!isUtcTimestamp(body.periodStart) || !isUtcTimestamp(body.periodEnd)) {
+    response.status(400).json({ error: "Period start and end must be UTC ISO timestamps." });
+    return;
+  }
+
+  const periodStart = new Date(body.periodStart).toISOString();
+  const periodEnd = new Date(body.periodEnd).toISOString();
+  if (periodEnd < periodStart) {
+    response.status(400).json({ error: "Period end must not precede period start." });
+    return;
+  }
+
+  const sourceId =
+    typeof body.sourceId === "string" ? body.sourceId : "simulated";
+  let observations = listTrafficObservations(intersectionId ?? undefined, sourceId, 1000);
+  observations = observations.filter((observation) =>
+    observation.observedAt >= periodStart
+    && observation.observedAt <= periodEnd
+  );
+
+  const result = analyzeTrafficObservations(observations);
+  const analysis = addTrafficAnalysis({
+    intersectionId,
+    sourceId,
+    method: result.method,
+    periodStart,
+    periodEnd,
+    averageVolume: result.averageVolume,
+    averageSpeedKmh: result.averageSpeedKmh,
+    congestion: result.congestion,
+    peakHour: result.peakHour,
+    unusualIncrease: result.unusualIncrease,
+    thresholds: JSON.stringify(result.thresholds),
+  });
+
+  if (result.unusualIncrease) {
+    addTrafficAlert({
+      intersectionId,
+      alertType: "unusual_increase",
+      severity: "high",
+      title: "Unusual traffic increase detected",
+      message: "The latest observation exceeds the configured historical baseline.",
+    });
+  }
+
+  response.status(201).json({
+    dataMode: sourceId === "simulated" ? "simulated" : "derived",
+    analysis,
+  });
+});
+
+app.get("/api/alerts", (request, response) => {
+  const status =
+    typeof request.query.status === "string"
+      ? request.query.status
+      : undefined;
+  if (status && !["open", "acknowledged", "resolved"].includes(status)) {
+    response.status(400).json({ error: "Choose a valid alert status." });
+    return;
+  }
+  response.json({
+    dataMode: "derived",
+    alerts: listTrafficAlerts(status as "open" | "acknowledged" | "resolved" | undefined),
+  });
+});
+
+app.patch("/api/alerts/:id/status", (request, response) => {
+  const id = Number(request.params.id);
+  const status = request.body?.status;
+  if (!Number.isSafeInteger(id) || id < 1) {
+    response.status(400).json({ error: "A valid alert ID is required." });
+    return;
+  }
+  if (!["open", "acknowledged", "resolved"].includes(status)) {
+    response.status(400).json({ error: "Choose open, acknowledged, or resolved." });
+    return;
+  }
+  if (!updateTrafficAlertStatus(id, status)) {
+    response.status(404).json({ error: "Alert not found." });
+    return;
+  }
+  response.json(getTrafficAlert(id));
+});
+
 function buildDashboard() {
   const intersections = listIntersections();
   const readings = intersections.map((intersection) => ({
@@ -58,6 +398,9 @@ function buildDashboard() {
 
   const trafficTrend = buildTrafficTrendFromHistory(listTrafficHistory(undefined, 1000), intersections);
   const trend = trafficTrend.points;
+  const observations = listTrafficObservations(undefined, undefined, 100);
+  const analyses = listTrafficAnalysis(undefined, 50);
+  const alerts = listTrafficAlerts("open");
 
   return {
     summary: {
@@ -67,9 +410,14 @@ function buildDashboard() {
       adaptiveSignals: intersections.filter((item) => item.mode === "adaptive").length,
       congestionIndex: Math.round((1 - averageSpeed / 50) * 100),
       severeCongestion: severeCount,
+      recordedObservations: observations.length,
+      openAlerts: alerts.length,
     },
     intersections: readings,
     incidents: incidents.slice(0, 8),
+    observations: observations.slice(0, 20),
+    analysis: analyses.slice(0, 20),
+    alerts: alerts.slice(0, 20),
     recommendations: buildTrafficRecommendations(readings, incidents.slice(0, 8)),
     trend,
     trendSource: trafficTrend.source,

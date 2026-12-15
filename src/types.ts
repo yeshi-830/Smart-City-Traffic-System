@@ -50,7 +50,7 @@ export interface DashboardData {
   trendSource: "history" | "mixed" | "modeled";
   forecast: TrafficForecast | null;
   updatedAt: string;
-  dataMode: "simulated";
+  dataMode: "simulated" | "mixed" | "derived";
 }
 
 export interface TrafficForecast {

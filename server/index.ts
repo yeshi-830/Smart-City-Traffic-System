@@ -43,7 +43,7 @@ app.get("/api/health", (_request, response) => {
     response.status(503).json({
       status: "error",
       database: "unavailable",
-      dataMode: "simulated",
+      dataMode: "mixed",
       timestamp: new Date().toISOString(),
     });
     return;
@@ -52,7 +52,7 @@ app.get("/api/health", (_request, response) => {
   response.json({
     status: "ok",
     database: "connected",
-    dataMode: "simulated",
+    dataMode: "mixed",
     timestamp: new Date().toISOString(),
   });
 });
@@ -244,7 +244,7 @@ app.post("/api/traffic/observations/simulate", (request, response) => {
   });
 
   response.status(201).json({
-    dataMode: "simulated",
+    dataMode: "mixed",
     observation,
   });
 });
@@ -881,6 +881,6 @@ if (process.env.NODE_ENV !== "test") {
   snapshotTimer.unref();
 
   app.listen(port, () => {
-    console.log(`FlowCity API listening on http://localhost:${port}`);
+    console.log(`Aykel Connect API listening on http://localhost:${port}`);
   });
 }

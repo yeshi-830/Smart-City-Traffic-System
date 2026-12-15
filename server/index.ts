@@ -400,7 +400,7 @@ function buildDashboard() {
   const averageSpeed = Math.round(readings.reduce((total, item) => total + item.speed, 0) / readings.length);
   const severeCount = readings.filter((item) => item.congestion === "Severe").length;
 
-  const observations = listTrafficObservations(undefined, undefined, 100);
+  const observations = listTrafficObservations(undefined, undefined, 1000);
   const manualTrafficTrend = buildManualTrafficTrend(observations);
   const trend = manualTrafficTrend.points;
   const analyses = listTrafficAnalysis(undefined, 50);

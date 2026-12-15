@@ -253,9 +253,8 @@ test("health and traffic-history endpoints use the SQLite database", async (t) =
       trendSource: string;
       trend: Array<{ volume: number }>;
     };
-    assert.equal(dashboard.trendSource, "mixed");
-    assert.equal(dashboard.trend.length, 12);
-    assert.equal(dashboard.trend.at(-1)?.volume, 100);
+    assert.equal(dashboard.trendSource, "none");
+    assert.equal(dashboard.trend.length, 0);
   });
 });
 

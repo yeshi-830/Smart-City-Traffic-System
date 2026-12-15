@@ -36,6 +36,46 @@ export function classifyCongestion(
   return "Clear";
 }
 
+export interface ManualTrafficTrend {
+  points: { time: string; volume: number }[];
+  source: "manual" | "none";
+}
+
+export function buildManualTrafficTrend(
+  observations: TrafficObservation[],
+): ManualTrafficTrend {
+  const buckets = new Map<string, { total: number; count: number }>();
+
+  for (const observation of observations) {
+    if (observation.sourceType !== "manual") continue;
+    const date = new Date(observation.observedAt);
+    if (Number.isNaN(date.getTime())) continue;
+
+    const hour = date.toISOString().slice(0, 13);
+    const bucket = buckets.get(hour) ?? { total: 0, count: 0 };
+    bucket.total += observation.vehicleCount;
+    bucket.count += 1;
+    buckets.set(hour, bucket);
+  }
+
+  const points = [...buckets.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .slice(-12)
+    .map(([hour, bucket]) => ({
+      time: new Date(`${hour}:00:00.000Z`).toLocaleTimeString("en-US", {
+        hour: "numeric",
+        hour12: true,
+        timeZone: "Africa/Addis_Ababa",
+      }).replace(" ", ""),
+      volume: Math.round(bucket.total / bucket.count),
+    }));
+
+  return {
+    points,
+    source: points.length > 0 ? "manual" : "none",
+  };
+}
+
 export function analyzeTrafficObservations(
   observations: TrafficObservation[],
 ): TrafficAnalysisResult {

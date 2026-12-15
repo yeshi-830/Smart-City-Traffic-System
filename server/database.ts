@@ -1,6 +1,6 @@
 
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 export type SignalMode = "adaptive" | "fixed";
@@ -161,6 +161,37 @@ database.exec(`
   CREATE INDEX IF NOT EXISTS traffic_history_intersection_recorded_at
     ON traffic_history (intersection_id, recorded_at DESC, id DESC);
 `);
+
+const intersectionColumns = database.prepare(
+  "PRAGMA table_info(intersections)",
+).all() as Array<{ name: string }>;
+const intersectionColumnNames = new Set(
+  intersectionColumns.map((column) => column.name),
+);
+
+if (!intersectionColumnNames.has("road_id")) {
+  database.exec(
+    "ALTER TABLE intersections ADD COLUMN road_id TEXT REFERENCES roads(id)",
+  );
+}
+if (!intersectionColumnNames.has("location_status")) {
+  database.exec(
+    "ALTER TABLE intersections ADD COLUMN location_status TEXT NOT NULL DEFAULT 'schematic'",
+  );
+}
+if (!intersectionColumnNames.has("location_source")) {
+  database.exec(
+    "ALTER TABLE intersections ADD COLUMN location_source TEXT NOT NULL DEFAULT 'development_demo'",
+  );
+}
+
+const migrationPath = resolve("server/migrations/001_phase1_foundation.sql");
+if (existsSync(migrationPath)) {
+  const migration = readFileSync(migrationPath, "utf8");
+  database.exec(migration);
+} else {
+  throw new Error(`Required database migration not found: ${migrationPath}`);
+}
 
 const seedIntersection = database.prepare(`
   INSERT OR IGNORE INTO intersections
@@ -437,6 +468,72 @@ export interface TrafficHistoryRecord {
   signalPhase: "Green" | "Yellow" | "Red";
   waitSeconds: number;
   recordedAt: string;
+}
+
+export interface Road {
+  id: string;
+  name: string;
+  nameSource: string;
+  locationStatus: "verified" | "schematic" | "pending_verification";
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DataSource {
+  id: string;
+  name: string;
+  sourceType: "manual" | "simulated" | "external";
+  description: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface TrafficObservation {
+  id: number;
+  intersectionId: string;
+  sourceId: string;
+  sourceType: "manual" | "simulated" | "external";
+  observedAt: string;
+  vehicleCount: number;
+  cars: number;
+  buses: number;
+  motorcycles: number;
+  bicycles: number;
+  trucks: number;
+  otherVehicles: number;
+  averageSpeedKmh: number;
+  notes: string;
+  recordedBy: string | null;
+  recordedAt: string;
+}
+
+export interface TrafficAnalysisRecord {
+  id: number;
+  intersectionId: string | null;
+  sourceId: string;
+  method: string;
+  periodStart: string;
+  periodEnd: string;
+  averageVolume: number;
+  averageSpeedKmh: number;
+  congestion: "Clear" | "Moderate" | "Heavy" | "Severe";
+  peakHour: string | null;
+  unusualIncrease: boolean;
+  thresholds: string;
+  createdAt: string;
+}
+
+export interface TrafficAlert {
+  id: number;
+  intersectionId: string | null;
+  observationId: number | null;
+  alertType: "congestion" | "unusual_increase" | "source" | "incident";
+  severity: "low" | "medium" | "high" | "critical";
+  title: string;
+  message: string;
+  status: "open" | "acknowledged" | "resolved";
+  createdAt: string;
+  updatedAt: string;
 }
 
 export function recordTrafficReading(

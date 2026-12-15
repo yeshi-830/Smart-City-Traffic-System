@@ -1,6 +1,6 @@
-# FlowCity Traffic Operations
+# Aykel Connect - Smart City Traffic Operations
 
-FlowCity is a responsive, full-stack traffic operations dashboard for prioritizing intersection bottlenecks, recording incidents, and coordinating operator-reviewed signal plans. Traffic readings and locations are **simulated**; the app does not connect to real sensors, emergency services, a city map provider, or live weather services.
+Aykel Connect is a responsive, full-stack traffic operations foundation for Aykel town, Ethiopia. It supports manual observations, clearly labeled simulated observations, historical analysis, incidents, alerts, and future external sensor sources. The current road names and intersection positions inherited from the demonstration application are schematic and not verified Aykel geography.
 
 ## Features
 

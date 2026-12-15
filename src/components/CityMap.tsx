@@ -64,10 +64,10 @@ function CityMap({ intersections, onSelect, selectedId }: CityMapProps) {
           {streets.map((path) => (
             <path key={`edge-${path}`} d={path} fill="none" stroke="#d6ded7" strokeWidth="1" strokeLinecap="round" />
           ))}
-          <text x="30" y="22" className="map-label">ARADA</text>
-          <text x="245" y="19" className="map-label">KIRKOS</text>
-          <text x="415" y="18" className="map-label">BOLE</text>
-          <text x="353" y="318" className="map-label">YEKA</text>
+          <text x="30" y="22" className="map-label">DEMO NORTH</text>
+          <text x="245" y="19" className="map-label">DEMO CENTRAL</text>
+          <text x="415" y="18" className="map-label">DEMO EAST</text>
+          <text x="353" y="318" className="map-label">DEMO SOUTH</text>
           {intersections.map((intersection) => {
            const longitudes = intersections.map((item) => item.longitude);
 const latitudes = intersections.map((item) => item.latitude);

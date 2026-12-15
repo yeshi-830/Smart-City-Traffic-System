@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS roads (
 
 CREATE TABLE IF NOT EXISTS data_sources (
   id TEXT PRIMARY KEY,
-  name TEXT NOT NOT NULL UNIQUE,
+  name TEXT NOT NULL UNIQUE,
   source_type TEXT NOT NULL
     CHECK (source_type IN ('manual', 'simulated', 'external')),
   description TEXT NOT NULL DEFAULT '',

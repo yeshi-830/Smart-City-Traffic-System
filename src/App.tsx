@@ -380,6 +380,7 @@ function App() {
     averageSpeedKmh: "0",
     notes: "",
   });
+  const [operatorKey, setOperatorKey] = useState("");
   const [submittingObservation, setSubmittingObservation] = useState(false);
 
   const [reporting, setReporting] = useState(false);
@@ -627,6 +628,82 @@ function App() {
       );
     } finally {
       setReporting(false);
+    }
+  }
+
+  async function submitObservation(
+    event: FormEvent<HTMLFormElement>,
+  ) {
+    event.preventDefault();
+    if (!observation.intersectionId) {
+      showToast("Please select an intersection.");
+      return;
+    }
+    if (!operatorKey) {
+      showToast("Enter the configured authorized operator key.");
+      return;
+    }
+
+    const categoryFields = [
+      "cars",
+      "buses",
+      "motorcycles",
+      "bicycles",
+      "trucks",
+      "otherVehicles",
+    ] as const;
+    const categories = Object.fromEntries(categoryFields.map((field) => [
+      field,
+      Number(observation[field]),
+    ])) as Record<(typeof categoryFields)[number], number>;
+
+    if (categoryFields.some((field) =>
+      !Number.isSafeInteger(categories[field]) || categories[field] < 0
+    )) {
+      showToast("Vehicle category totals must be non-negative whole numbers.");
+      return;
+    }
+
+    setSubmittingObservation(true);
+    try {
+      await api<{ observation: unknown }>("/api/traffic/observations", {
+        method: "POST",
+        headers: { "x-aykel-operator-key": operatorKey },
+        body: JSON.stringify({
+          intersectionId: observation.intersectionId,
+          observedAt: new Date(observation.observedAt).toISOString(),
+          ...categories,
+          averageSpeedKmh: Number(observation.averageSpeedKmh),
+          notes: observation.notes,
+        }),
+      });
+      await refresh();
+      showToast("Manual traffic observation submitted.");
+    } catch (requestError) {
+      showToast(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to submit the observation.",
+      );
+    } finally {
+      setSubmittingObservation(false);
+    }
+  }
+
+  async function generateSimulatedObservation() {
+    try {
+      await api<{ observation: unknown }>(
+        "/api/traffic/observations/simulate",
+        { method: "POST", body: JSON.stringify({ intersectionId: selectedIntersection }) },
+      );
+      await refresh();
+      showToast("A simulated observation was generated.");
+    } catch (requestError) {
+      showToast(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to generate simulated data.",
+      );
     }
   }
 

@@ -335,6 +335,86 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .spin { animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+.observation-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.observation-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.observation-form input,
+.observation-form select,
+.observation-form textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.observation-form input,
+.observation-form select {
+  height: 40px;
+  padding: 0 10px;
+}
+
+.observation-form textarea {
+  min-height: 92px;
+  resize: vertical;
+  padding: 10px;
+}
+
+.observation-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.data-sources-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 16px 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.data-source-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.data-source-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.data-source-row strong {
+  font-size: 10px;
+}
+
+.data-source-row span {
+  color: var(--muted);
+  font-size: 9px;
+}
+
 @media (max-width: 1180px) {
   .metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .content-grid, .lower-grid { grid-template-columns: 1fr; }

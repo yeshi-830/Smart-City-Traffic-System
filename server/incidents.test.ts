@@ -61,6 +61,11 @@ after(async () => {
   } else {
     process.env.TRAFFIC_DB_PATH = previousDatabasePath;
   }
+  if (previousOperatorKey === undefined) {
+    delete process.env.AYKEL_OPERATOR_KEY;
+  } else {
+    process.env.AYKEL_OPERATOR_KEY = previousOperatorKey;
+  }
 });
 
 test("incident API supports creation, retrieval, updates, and validation", async (t) => {
@@ -271,5 +276,101 @@ test("signal mode updates persist in SQLite and malformed JSON returns an API er
   assert.equal(malformedJson.status, 400);
   assert.deepEqual(await malformedJson.json(), {
     error: "Request body must contain valid JSON.",
+  });
+});
+
+test("manual and simulated traffic observations are validated and labeled", async (t) => {
+  await t.test("rejects manual submission without an authorized operator key", async () => {
+    const response = await fetch(`${baseUrl}/api/traffic/observations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        intersectionId: "j-01",
+        observedAt: new Date().toISOString(),
+        cars: 10,
+        buses: 2,
+        motorcycles: 3,
+        bicycles: 1,
+        trucks: 4,
+        otherVehicles: 0,
+        averageSpeedKmh: 32,
+        notes: "Test observation",
+      }),
+    });
+    assert.equal(response.status, 503);
+  });
+
+  await t.test("accepts authorized manual categories with a matching vehicle count", async () => {
+    const observedAt = "2026-01-01T10:00:00.000Z";
+    const response = await fetch(`${baseUrl}/api/traffic/observations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-aykel-operator-key": "test-operator-key",
+      },
+      body: JSON.stringify({
+        intersectionId: "j-01",
+        observedAt,
+        cars: 10,
+        buses: 2,
+        motorcycles: 3,
+        bicycles: 1,
+        trucks: 4,
+        otherVehicles: 0,
+        averageSpeedKmh: 32,
+        notes: "Test observation",
+      }),
+    });
+    assert.equal(response.status, 201);
+    const body = await response.json() as {
+      dataMode: string;
+      observation: { vehicleCount: number };
+    };
+    assert.equal(body.dataMode, "manual");
+    assert.equal(body.observation.vehicleCount, 20);
+  });
+
+  await t.test("generates a simulated observation with category totals", async () => {
+    const response = await fetch(`${baseUrl}/api/traffic/observations/simulate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ intersectionId: "j-01" }),
+    });
+    assert.equal(response.status, 201);
+    const body = await response.json() as {
+      dataMode: string;
+      observation: {
+        vehicleCount: number;
+        cars: number;
+        buses: number;
+        motorcycles: number;
+        bicycles: number;
+        trucks: number;
+        otherVehicles: number;
+      };
+    };
+    assert.equal(body.dataMode, "simulated");
+    const categories =
+      body.observation.cars
+      + body.observation.buses
+      + body.observation.motorcycles
+      + body.observation.bicycles
+      + body.observation.trucks
+      + body.observation.otherVehicles;
+    assert.equal(categories, body.observation.vehicleCount);
+  });
+
+  await t.test("creates and lists rule-based analysis", async () => {
+    const response = await fetch(`${baseUrl}/api/traffic/analysis`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        intersectionId: "j-01",
+        sourceId: "manual",
+        periodStart: "2026-01-01T09:00:00.000Z",
+        periodEnd: "2026-01-01T11:00:00.000Z",
+      }),
+    });
+    assert.equal(response.status, 201);
   });
 });

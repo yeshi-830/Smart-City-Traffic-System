@@ -315,6 +315,10 @@ app.post("/api/traffic/analysis", (request, response) => {
 
   const sourceId =
     typeof body.sourceId === "string" ? body.sourceId : "simulated";
+  if (!listDataSources().some((source) => source.id === sourceId)) {
+    response.status(400).json({ error: "Choose a valid data source." });
+    return;
+  }
   let observations = listTrafficObservations(intersectionId ?? undefined, sourceId, 1000);
   observations = observations.filter((observation) =>
     observation.observedAt >= periodStart

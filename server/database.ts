@@ -746,7 +746,7 @@ export function listTrafficObservations(
 ): TrafficObservation[] {
   const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
   const where: string[] = [];
-  const parameters: unknown[] = [];
+  const parameters: Array<string | number> = [];
 
   if (intersectionId) {
     where.push("o.intersection_id = ?");

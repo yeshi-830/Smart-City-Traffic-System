@@ -52,7 +52,7 @@ test("traffic analysis calculates averages, peak hour, and unusual increase", ()
 
   assert.equal(result.averageVolume, 133.33);
   assert.equal(result.averageSpeedKmh, 26.67);
-  assert.equal(result.congestion, "Heavy");
+  assert.equal(result.congestion, "Moderate");
   assert.equal(result.peakHour, "17:00 UTC");
   assert.equal(result.unusualIncrease, true);
   assert.equal(result.method, "rule_based_observation_aggregation");

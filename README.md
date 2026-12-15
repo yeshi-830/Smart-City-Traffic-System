@@ -5,7 +5,7 @@ Aykel Connect is a responsive, full-stack traffic operations foundation for Ayke
 ## Features
 
 - Responsive traffic command-center dashboard with city map, performance chart, and corridor summary.
-- Eight Addis Ababa demonstration intersections with simulated speed, congestion, queue, and signal-phase readings.
+- Eight legacy demonstration intersections with simulated readings; no verified Aykel coordinates are included.
 - Schematic map positions are illustrative and are not verified geographic coordinates.
 - Persistent SQLite storage for signal-control settings and incidents.
 - Transactional traffic-reading history, sampled once per minute and retained for 30 days.
@@ -57,6 +57,15 @@ The Express server serves the compiled client and API on port `4000`. Set `PORT`
 | `GET` | `/api/incidents` | List saved incidents |
 | `POST` | `/api/incidents` | Report an incident (`location`, `type`, `severity`, optional `intersectionId` and `description`) |
 | `PATCH` | `/api/incidents/:id/status` | Change an incident to `open`, `investigating`, or `resolved` |
+| `GET` | `/api/roads` | List roads and their location verification status |
+| `GET` | `/api/data-sources` | List manual, simulated, and external data sources |
+| `GET` | `/api/traffic/observations` | List observations, optionally filtered by intersection or source |
+| `POST` | `/api/traffic/observations` | Submit an authorized manual observation |
+| `POST` | `/api/traffic/observations/simulate` | Generate a clearly labeled simulated observation |
+| `GET` | `/api/traffic/analysis` | List saved rule-based traffic analyses |
+| `POST` | `/api/traffic/analysis` | Analyze observations for a UTC period |
+| `GET` | `/api/alerts` | List derived traffic alerts |
+| `PATCH` | `/api/alerts/:id/status` | Acknowledge or resolve an alert |
 
 ## Bringing the system online with real data
 

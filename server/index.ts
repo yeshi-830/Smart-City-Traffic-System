@@ -244,7 +244,7 @@ app.post("/api/traffic/observations/simulate", (request, response) => {
   });
 
   response.status(201).json({
-    dataMode: "mixed",
+    dataMode: "simulated",
     observation,
   });
 });
@@ -427,7 +427,7 @@ function buildDashboard() {
     trendSource: manualTrafficTrend.source,
     forecast: manualTrafficTrend.source === "manual" ? buildTrafficForecast(trend) : null,
     updatedAt: new Date().toISOString(),
-    dataMode: "simulated",
+    dataMode: "mixed",
   };
 }
 

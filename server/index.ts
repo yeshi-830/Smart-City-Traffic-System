@@ -244,7 +244,7 @@ app.post("/api/traffic/observations/simulate", (request, response) => {
   });
 
   response.status(201).json({
-    dataMode: "simulated",
+    dataMode: "mixed",
     observation,
   });
 });

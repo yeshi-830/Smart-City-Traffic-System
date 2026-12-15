@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { analyzeTrafficObservations, classifyCongestion } from "./analysis.js";
+import { analyzeTrafficObservations, buildManualTrafficTrend, classifyCongestion } from "./analysis.js";
 import type { TrafficObservation } from "./database.js";
 
 function observation(
@@ -56,4 +56,39 @@ test("traffic analysis calculates averages, peak hour, and unusual increase", ()
   assert.equal(result.peakHour, "17:00 UTC");
   assert.equal(result.unusualIncrease, true);
   assert.equal(result.method, "rule_based_observation_aggregation");
+});
+
+test("manual trend includes only manual observations and no modeled gaps", () => {
+  const manualAtEight = observation(
+    100,
+    30,
+    "2026-01-01T08:00:00.000Z",
+    1,
+  );
+  const manualAtNine = observation(
+    160,
+    28,
+    "2026-01-01T09:00:00.000Z",
+    2,
+  );
+  const simulated = {
+    ...manualAtEight,
+    id: 3,
+    sourceId: "simulated",
+    sourceType: "simulated" as const,
+  };
+
+  const result = buildManualTrafficTrend([
+    manualAtEight,
+    manualAtNine,
+    simulated,
+  ]);
+
+  assert.equal(result.source, "manual");
+  assert.equal(result.points.length, 2);
+  assert.deepEqual(result.points.map((point) => point.volume), [100, 160]);
+  assert.deepEqual(buildManualTrafficTrend([simulated]), {
+    points: [],
+    source: "none",
+  });
 });

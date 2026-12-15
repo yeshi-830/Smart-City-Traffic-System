@@ -1148,13 +1148,21 @@ function App() {
                   </div>
 
                   <div className="chart-summary">
-                    <strong>
-                      {formatNumber(
-                        trafficData.at(-1)?.volume ?? 0,
-                      )}
-                    </strong>
-
-                    <span>vehicles per hour · latest reading</span>
+                    {trafficData.length > 0 ? (
+                      <>
+                        <strong>
+                          {formatNumber(
+                            trafficData.at(-1)?.volume ?? 0,
+                          )}
+                        </strong>
+                        <span>vehicles · latest manual observation average</span>
+                      </>
+                    ) : (
+                      <>
+                        <strong>—</strong>
+                        <span>No manual observations recorded</span>
+                      </>
+                    )}
                   </div>
 
                   <TrafficChart
@@ -1660,7 +1668,9 @@ function App() {
                     <h3>Traffic volume history</h3>
 
                     <p>
-                      Source: {dashboard?.trendSource ?? "modeled"} demonstration data
+                      Source: {dashboard?.trendSource === "manual"
+                        ? "Manual observations from local SQLite"
+                        : "No manual observations available"}
                     </p>
                   </div>
 
@@ -1690,12 +1700,12 @@ function App() {
                     </div>
 
                     <div>
-                      <strong>60-minute demonstration forecast</strong>
+                      <strong>60-minute rule-based trend estimate</strong>
 
                       <p>
                         Predicted volume:{" "}
                         {formatNumber(dashboard.forecast.predictedVolume)}
-                        {" vehicles/hour"}
+                        {" observed vehicles"}
                       </p>
 
                       <span>

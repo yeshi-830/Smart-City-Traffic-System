@@ -188,7 +188,7 @@ function downloadCsv(incidents: Incident[]): void {
   const anchor = document.createElement("a");
 
   anchor.href = url;
-  anchor.download = `flowcity-incidents-${new Date()
+  anchor.download = `aykel-connect-incidents-${new Date()
     .toISOString()
     .slice(0, 10)}.csv`;
 
@@ -332,7 +332,7 @@ function App() {
 
   const [theme, setTheme] = useState<Theme>(() => {
     try {
-      const saved = localStorage.getItem("flowcity-theme");
+      const saved = localStorage.getItem("aykel-connect-theme");
 
       return saved === "dark" ? "dark" : "light";
     } catch {
@@ -468,7 +468,7 @@ function App() {
 
     try {
       localStorage.setItem(
-        "flowcity-theme",
+        "aykel-connect-theme",
         theme,
       );
     } catch {
@@ -737,9 +737,11 @@ function App() {
   }
 
   const pageTitle = {
-    overview: "Community overview",
-    incidents: "Community reports",
+    overview: "Operations overview",
+    incidents: "Traffic incidents",
     monitoring: "Traffic monitoring",
+    data: "Data collection",
+    alerts: "Traffic alerts",
     analytics: "Traffic analytics",
   }[page];
 

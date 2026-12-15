@@ -385,6 +385,7 @@ function App() {
 
   const [reporting, setReporting] = useState(false);
   const [toast, setToast] = useState("");
+  const [liveStatus, setLiveStatus] = useState<"connecting" | "connected" | "reconnecting">("connecting");
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -432,16 +433,12 @@ function App() {
 
   useEffect(() => {
     void refresh(true);
-
-    const interval = window.setInterval(() => {
-      void refresh();
-    }, 30_000);
-
-    return () => window.clearInterval(interval);
   }, [refresh]);
 
   useEffect(() => {
     const source = new EventSource("/api/events");
+
+    source.onopen = () => setLiveStatus("connected");
 
     source.onmessage = (event) => {
       try {
@@ -451,13 +448,14 @@ function App() {
 
         setDashboard(data);
         setError("");
+        setLiveStatus("connected");
       } catch {
         // Ignore malformed event messages.
       }
     };
 
     source.onerror = () => {
-      // EventSource automatically attempts to reconnect.
+      setLiveStatus("reconnecting");
     };
 
     return () => source.close();

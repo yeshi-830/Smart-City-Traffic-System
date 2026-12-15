@@ -737,6 +737,98 @@ app.patch("/api/incidents/:id/status", (request, response) => {
   response.json(getIncident(id));
 });
 
+app.get("/api/status", (_request, response) => {
+  try {
+    checkDatabaseConnection();
+  } catch (error) {
+    console.error("Database status check failed:", error);
+    response.status(503).json({
+      status: "error",
+      database: "unavailable",
+      dataMode: "mixed",
+      timestamp: new Date().toISOString(),
+    });
+    return;
+  }
+  response.json({
+    status: "ok",
+    database: "connected",
+    dataMode: "mixed",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+app.get("/api/traffic", (request, response) => {
+  const intersectionId =
+    typeof request.query.intersectionId === "string"
+      ? request.query.intersectionId
+      : undefined;
+  response.json({
+    dataMode: "mixed",
+    observations: listTrafficObservations(intersectionId, undefined, 100),
+  });
+});
+
+app.post("/api/optimize/:id", (request, response) => {
+  const intersection = getIntersection(request.params.id);
+  if (!intersection) {
+    response.status(404).json({ error: "Intersection not found." });
+    return;
+  }
+  const updated = updateSignalMode(
+    intersection.id,
+    intersection.mode === "adaptive" ? "fixed" : "adaptive",
+  );
+  response.json(updated);
+});
+
+app.get("/api/incident", (_request, response) => {
+  response.json(listIncidents());
+});
+
+app.post("/api/incident", (request, response) => {
+  const input = request.body as Record<string, unknown>;
+  const location = typeof input.location === "string" ? input.location.trim() : "";
+  const type = typeof input.type === "string" ? input.type.trim() : "";
+  const description = typeof input.description === "string" ? input.description.trim() : "";
+  const severity = input.severity as IncidentSeverity;
+  const intersectionId =
+    input.intersectionId === null || input.intersectionId === ""
+      ? null
+      : typeof input.intersectionId === "string"
+        ? input.intersectionId
+        : undefined;
+  const validSeverities: IncidentSeverity[] = ["low", "medium", "high", "critical"];
+
+  if (!location || location.length > 120 || !type || type.length > 80) {
+    response.status(400).json({
+      error: "Location (1-120 characters) and incident type (1-80 characters) are required.",
+    });
+    return;
+  }
+  if (!validSeverities.includes(severity)) {
+    response.status(400).json({ error: "Choose a valid incident severity." });
+    return;
+  }
+  if (intersectionId === undefined || (intersectionId && !getIntersection(intersectionId))) {
+    response.status(400).json({ error: "Choose a valid monitored intersection or null." });
+    return;
+  }
+  if (description.length > 500) {
+    response.status(400).json({ error: "Description must be 500 characters or fewer." });
+    return;
+  }
+
+  response.status(201).json(addIncident({
+    intersectionId,
+    location,
+    type,
+    severity,
+    status: "open",
+    description,
+  }));
+});
+
 app.use("/api", (_request, response) => {
   response.status(404).json({ error: "API endpoint not found." });
 });

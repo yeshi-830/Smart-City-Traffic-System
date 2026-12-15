@@ -762,7 +762,7 @@ function App() {
           <Activity size={28} />
         </div>
 
-        <h2>FlowCity</h2>
+        <h2>Aykel Connect</h2>
 
         <p>Connecting to community operations...</p>
 
@@ -782,8 +782,8 @@ function App() {
           </div>
 
           <div className="brand-copy">
-            <strong>FlowCity</strong>
-            <span>COMMUNITY OPERATIONS</span>
+            <strong>Aykel Connect</strong>
+            <span>TRAFFIC OPERATIONS</span>
           </div>
 
           <button
@@ -801,8 +801,8 @@ function App() {
           </div>
 
           <div>
-            <strong>Addis Ababa</strong>
-            <span>Community workspace</span>
+            <strong>Aykel town</strong>
+            <span>Demonstration workspace</span>
           </div>
 
           <ChevronDown size={15} />
@@ -826,7 +826,7 @@ function App() {
             onClick={() => navigate("incidents")}
           >
             <Siren size={18} />
-            <span>Community reports</span>
+            <span>Traffic incidents</span>
 
             {activeIncidents.length > 0 && (
               <span className="nav-count">
@@ -841,6 +841,25 @@ function App() {
           >
             <Signal size={18} />
             <span>Traffic monitoring</span>
+          </button>
+
+          <button
+            className={`nav-link ${page === "data" ? "active" : ""}`}
+            onClick={() => navigate("data")}
+          >
+            <Plus size={18} />
+            <span>Data collection</span>
+          </button>
+
+          <button
+            className={`nav-link ${page === "alerts" ? "active" : ""}`}
+            onClick={() => navigate("alerts")}
+          >
+            <Bell size={18} />
+            <span>Traffic alerts</span>
+            {(dashboard?.summary.openAlerts ?? 0) > 0 && (
+              <span className="nav-count">{dashboard?.summary.openAlerts}</span>
+            )}
           </button>
 
           <button
@@ -874,7 +893,7 @@ function App() {
             <div className="profile-avatar">AC</div>
 
             <div className="profile-info">
-              <strong>Community Admin</strong>
+              <strong>Operations Admin</strong>
               <span>Operations team</span>
             </div>
 
@@ -904,7 +923,7 @@ function App() {
 
             <div>
               <div className="breadcrumb">
-                Addis Ababa <span>/</span> Operations
+                Aykel town <span>/</span> Ethiopia
               </div>
 
               <h1>{pageTitle}</h1>
@@ -999,7 +1018,7 @@ function App() {
                 COMMUNITY OPERATIONS CENTER
               </div>
 
-              <h2>Good day, Community Team</h2>
+              <h2>Good day, Operations Team</h2>
 
               <p>
                 Monitor local activity, review reports and coordinate responses.
@@ -1040,8 +1059,9 @@ function App() {
 
             <span>
               <strong>Demonstration environment</strong>
-              Traffic readings, intersection locations and signal controls
-              are simulated. Community reports are stored in your local database.
+              The current road names and intersection locations are legacy schematic
+              data, not verified Aykel geography. Simulated readings and signal controls
+              are clearly identified and are not real-world observations.
             </span>
           </div>
 
@@ -1524,7 +1544,7 @@ function App() {
           <footer className="dashboard-footer">
             <div>
               <span className="footer-status-dot" />
-              Connected to FlowCity API
+              Connected to Aykel Connect API
             </div>
 
             <span>

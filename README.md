@@ -29,6 +29,11 @@ npm install
 npm run dev
 ```
 
+Copy `.env.example` to `.env` when configuration is needed. Express does not load `.env`
+automatically in this Phase 1 foundation; configure variables in the process environment
+or add a package that loads it before server startup. Set a strong
+`AYKEL_OPERATOR_KEY` before allowing manual submissions.
+
 Open the URL printed by Vite (normally `http://localhost:5173`). The Express API runs at `http://localhost:4000`, and Vite proxies `/api` requests to it. The SQLite database is created at `data/traffic.sqlite` on the first run.
 
 On startup, known legacy intersection seed rows are renamed in place without changing their IDs. A timestamped SQLite backup is created beside the database before any such migration; existing incidents and traffic history are retained.

@@ -10,6 +10,7 @@ import { after, before, test } from "node:test";
 
 const previousNodeEnv = process.env.NODE_ENV;
 const previousDatabasePath = process.env.TRAFFIC_DB_PATH;
+const previousOperatorKey = process.env.AYKEL_OPERATOR_KEY;
 const testDirectory = mkdtempSync(join(tmpdir(), "traffic-api-test-"));
 
 let server: Server;
@@ -21,6 +22,7 @@ let recordTrafficReadings: typeof import("./database.js").recordTrafficReadings;
 before(async () => {
   process.env.NODE_ENV = "test";
   process.env.TRAFFIC_DB_PATH = join(testDirectory, "traffic.sqlite");
+  process.env.AYKEL_OPERATOR_KEY = "test-operator-key";
 
   const appModule = await import("./index.js");
   const databaseModule = await import("./database.js");

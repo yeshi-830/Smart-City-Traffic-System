@@ -47,7 +47,7 @@ export interface DashboardData {
   alerts?: TrafficAlert[];
   recommendations: TrafficRecommendation[];
   trend: { time: string; volume: number }[];
-  trendSource: "history" | "mixed" | "modeled";
+  trendSource: "manual" | "none";
   forecast: TrafficForecast | null;
   updatedAt: string;
   dataMode: "simulated" | "mixed" | "derived";

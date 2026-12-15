@@ -27,7 +27,7 @@ import {
   type IncidentSeverity,
   type IncidentStatus,
 } from "./database.js";
-import { buildTrafficForecast, buildTrafficRecommendations, buildTrafficTrendFromHistory, getTrafficReading } from "./traffic.js";
+import { buildTrafficForecast, buildTrafficRecommendations, getTrafficReading } from "./traffic.js";
 import { analyzeTrafficObservations, buildManualTrafficTrend } from "./analysis.js";
 
 const app = express();

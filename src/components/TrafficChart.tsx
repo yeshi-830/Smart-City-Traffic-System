@@ -6,7 +6,11 @@ interface TrafficChartProps {
 }
 
 function TrafficChart({ data, hours }: TrafficChartProps) {
-  if (data.length === 0) return <div className="chart-empty">Traffic history is not available yet.</div>;
+  if (data.length === 0) return (
+    <div className="chart-empty">
+      No manual Aykel traffic observations are available yet.
+    </div>
+  );
 
   const width = 600;
   const height = 156;

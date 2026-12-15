@@ -1129,7 +1129,7 @@ function App() {
                     <div>
                       <div className="eyebrow">TRAFFIC ANALYTICS</div>
                       <h3>Traffic volume trend</h3>
-                      <p>Recorded demonstration readings</p>
+                      <p>Manual observations from local SQLite data</p>
                     </div>
 
                     <select
@@ -1168,7 +1168,11 @@ function App() {
                       Traffic volume
                     </span>
 
-                    <span>Historical demo data</span>
+                    <span>
+                      {dashboard?.trendSource === "manual"
+                        ? "Manual Aykel observations"
+                        : "No manual observations yet"}
+                    </span>
                   </div>
                 </div>
               </section>

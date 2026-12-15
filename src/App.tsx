@@ -871,11 +871,17 @@ function App() {
 
         <div className="sidebar-bottom">
           <div className="sidebar-status">
-            <span className="connection-dot" />
+            <span className={`connection-dot ${liveStatus}`} />
 
             <div>
-              <strong>System connected</strong>
-              <span>API connection status</span>
+              <strong>
+                {liveStatus === "connected"
+                  ? "Live connection"
+                  : liveStatus === "reconnecting"
+                    ? "Reconnecting"
+                    : "Connecting"}
+              </strong>
+              <span>SSE dashboard status</span>
             </div>
           </div>
 

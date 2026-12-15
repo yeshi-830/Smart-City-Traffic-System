@@ -25,7 +25,7 @@ function CityMap({ intersections, onSelect, selectedId }: CityMapProps) {
       <div className="map-topline">
         <div>
           <span className="eyebrow">NETWORK OVERVIEW</span>
-          <h2>Addis Ababa network</h2>
+          <h2>Aykel schematic network</h2>
         </div>
         <button
           className={`icon-button map-layer-button${layersEnabled ? " active" : ""}`}
@@ -35,7 +35,7 @@ function CityMap({ intersections, onSelect, selectedId }: CityMapProps) {
         ><Layers2 size={16} /></button>
       </div>
       <div className="city-map">
-        <svg viewBox="0 0 560 340" role="group" aria-label="Illustrative Addis Ababa traffic network. Select an intersection marker to view its details.">
+        <svg viewBox="0 0 560 340" role="group" aria-label="Unverified schematic intersection network. Select a demonstration marker to view its details.">
           <defs>
             <pattern id="map-grid" width="19" height="19" patternUnits="userSpaceOnUse">
               <path d="M 19 0 L 0 0 0 19" fill="none" stroke="#dde5df" strokeWidth="0.7" />

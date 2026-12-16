@@ -6,6 +6,7 @@ const navItems = [
   { id: 'overview', label: 'Overview', icon: '▦' },
   { id: 'traffic', label: 'Traffic monitoring', icon: '⇄' },
   { id: 'signals', label: 'Traffic signals', icon: '◉' },
+  { id: 'incidents', label: 'Incidents', icon: '!' },
   { id: 'reports', label: 'Reports', icon: '▤' },
 ]
 
@@ -63,13 +64,18 @@ function App() {
   const [notice, setNotice] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
   const [period, setPeriod] = useState('Week')
+  const [incidents, setIncidents] = useState([])
+  const [recommendations, setRecommendations] = useState([])
+  const [trend, setTrend] = useState([])
+  const [trendSource, setTrendSource] = useState('modeled')
+  const [forecast, setForecast] = useState(null)
 
   // Load intersections from the backend.
   async function loadIntersections(showLoading = false) {
     if (showLoading) setLoading(true)
 
     try {
-      const response = await fetch('/api/intersections')
+      const response = await fetch('/api/dashboard')
 
       if (!response.ok) {
         throw new Error(`Server returned ${response.status}`)
@@ -83,6 +89,12 @@ function App() {
       }
 
       setRoads(intersections.map(normalizeIntersection))
+      setIncidents(Array.isArray(payload.incidents) ? payload.incidents : [])
+      setRecommendations(Array.isArray(payload.recommendations) ? payload.recommendations : [])
+      setTrend(Array.isArray(payload.trend) ? payload.trend : [])
+      setTrendSource(payload.trendSource ?? 'modeled')
+      setForecast(payload.forecast ?? null)
+      setDataMode(payload.dataMode ?? 'mixed')
       setApiError('')
       setLastUpdated(new Date())
     } catch (error) {
@@ -110,6 +122,11 @@ function App() {
 
         if (intersections.length) {
           setRoads(intersections.map(normalizeIntersection))
+          setIncidents(Array.isArray(dashboard.incidents) ? dashboard.incidents : [])
+          setRecommendations(Array.isArray(dashboard.recommendations) ? dashboard.recommendations : [])
+          setTrend(Array.isArray(dashboard.trend) ? dashboard.trend : [])
+          setTrendSource(dashboard.trendSource ?? 'modeled')
+          setForecast(dashboard.forecast ?? null)
           setApiError('')
           setLastUpdated(new Date())
         }
@@ -211,6 +228,40 @@ function App() {
 
     if (!apiError) {
       showNotice('Traffic data refreshed from the backend.')
+    }
+  }
+
+  async function updateIncidentStatus(id, status) {
+    try {
+      const response = await fetch(`/api/incidents/${id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload.error || 'Could not update the incident.')
+      }
+      await loadIntersections()
+      showNotice(`Incident marked ${status}.`)
+    } catch (error) {
+      showNotice(error.message || 'Could not update the incident.')
+    }
+  }
+
+  async function toggleSignalMode(id) {
+    try {
+      const response = await fetch(`/api/intersections/${id}/optimize`, {
+        method: 'POST',
+      })
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}))
+        throw new Error(payload.error || 'Could not change the signal mode.')
+      }
+      await loadIntersections()
+      showNotice('Signal operating mode updated.')
+    } catch (error) {
+      showNotice(error.message || 'Could not change the signal mode.')
     }
   }
 
@@ -344,6 +395,11 @@ function App() {
 
               {item.id === 'traffic' && (
                 <span className="nav-count">{roads.length}</span>
+              )}
+              {item.id === 'incidents' && (
+                <span className="nav-count">
+                  {incidents.filter((incident) => incident.status !== 'resolved').length}
+                </span>
               )}
             </button>
           ))}
@@ -527,24 +583,27 @@ function App() {
                 <div className="panel-heading">
                   <div>
                     <h3>Traffic volume trends</h3>
-                    <p>Illustrative traffic activity · sample chart</p>
+                    <p>
+                      {trendSource === 'history' || trendSource === 'mixed'
+                        ? 'Saved traffic history'
+                        : 'Modeled capacity trend'}
+                    </p>
                   </div>
 
-                  <div className="period-tabs" aria-label="Traffic chart period">
-                    {Object.keys(trafficSeries).map((range) => (
-                      <button
-                        key={range}
-                        className={period === range ? 'period-active' : ''}
-                        onClick={() => setPeriod(range)}
-                        aria-pressed={period === range}
-                      >
-                        {range}
-                      </button>
-                    ))}
-                  </div>
+                  {forecast && (
+                    <span className="forecast-badge">
+                      60m forecast: {forecast.predictedVolume}%
+                    </span>
+                  )}
                 </div>
 
-                <TrafficChart series={trafficSeries[period]} />
+                <TrafficChart
+                  series={{
+                    labels: trend.map((point) => point.time),
+                    values: trend.map((point) => point.volume),
+                  }}
+                  source={trendSource}
+                />
               </div>
 
               <div className="panel area-panel">
@@ -669,6 +728,42 @@ function App() {
                 </div>
               </div>
             </section>
+
+            {recommendations.length > 0 && (
+              <section className="panel recommendations-panel" aria-label="Actionable recommendations">
+                <div className="panel-heading">
+                  <div>
+                    <h3>Priority actions</h3>
+                    <p>Ranked by incident severity and congestion</p>
+                  </div>
+                  <button
+                    className="text-button"
+                    onClick={() => selectPage('incidents')}
+                  >
+                    Open incident queue →
+                  </button>
+                </div>
+
+                <div className="recommendation-list">
+                  {recommendations.slice(0, 3).map((item) => (
+                    <button
+                      className="recommendation-row"
+                      key={item.id}
+                      onClick={() => item.kind === 'incident'
+                        ? selectPage('incidents')
+                        : selectPage('traffic')}
+                    >
+                      <span className={`priority-dot priority-${item.priority}`} />
+                      <div>
+                        <strong>{item.title}</strong>
+                        <p>{item.reason}</p>
+                      </div>
+                      <span className="recommendation-action">{item.actionLabel} →</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
 
             <RoadTable
               {...roadTableProps}
@@ -853,7 +948,15 @@ function StatCard({ title, value, unit, icon, color, note }) {
   )
 }
 
-function TrafficChart({ series }) {
+function TrafficChart({ series, source }) {
+  if (!series.values.length) {
+    return (
+      <div className="chart-wrap chart-empty">
+        <strong>No trend data available</strong>
+      </div>
+    )
+  }
+
   const points = series.values
     .map((value, index) => {
       const x = 26 + (index * 588) / (series.values.length - 1)
@@ -868,14 +971,14 @@ function TrafficChart({ series }) {
     <div className="chart-wrap">
       <div className="chart-summary">
         <strong>Vehicle activity</strong>
-        <span><i /> Index</span>
+        <span><i /> {source === 'modeled' ? 'Modeled index' : 'Capacity index'}</span>
       </div>
 
       <svg
         className="traffic-chart"
         viewBox="0 0 640 220"
         role="img"
-        aria-label={`Illustrative vehicle activity for ${series.labels.join(', ')}`}
+        aria-label={`Vehicle activity trend for ${series.labels.join(', ')}`}
       >
         <defs>
           <linearGradient

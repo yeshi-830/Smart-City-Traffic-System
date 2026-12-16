@@ -10,21 +10,6 @@ const navItems = [
   { id: 'reports', label: 'Reports', icon: '▤' },
 ]
 
-const trafficSeries = {
-  Today: {
-    labels: ['6 AM', '8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM'],
-    values: [28, 62, 45, 54, 48, 77, 61],
-  },
-  Week: {
-    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    values: [48, 62, 54, 72, 66, 42, 34],
-  },
-  Month: {
-    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-    values: [54, 68, 61, 76],
-  },
-}
-
 function normalizeIntersection(item, index) {
   return {
     id: item.id ?? item.intersectionId ?? index,
@@ -63,7 +48,6 @@ function App() {
 
   const [notice, setNotice] = useState('')
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [period, setPeriod] = useState('Week')
   const [incidents, setIncidents] = useState([])
   const [recommendations, setRecommendations] = useState([])
   const [trend, setTrend] = useState([])
@@ -828,8 +812,74 @@ function App() {
                   <span className="small-tag">
                     {signal.mode.toUpperCase()} MODE
                   </span>
+                  <button
+                    className="secondary-button signal-mode-button"
+                    onClick={() => toggleSignalMode(signal.id)}
+                  >
+                    Switch to {signal.mode === 'adaptive' ? 'fixed' : 'adaptive'}
+                  </button>
                 </div>
               ))}
+            </div>
+          </section>
+        )}
+
+        {activePage === 'incidents' && (
+          <section className="page-section">
+            <div className="page-intro">
+              <div>
+                <h2>Incident operations</h2>
+                <p>Coordinate, investigate, and resolve active road events.</p>
+              </div>
+              <span className="small-tag">
+                {incidents.filter((incident) => incident.status !== 'resolved').length} ACTIVE
+              </span>
+            </div>
+
+            <div className="incident-list">
+              {incidents.map((incident) => (
+                <article className="panel incident-card" key={incident.id}>
+                  <div className="incident-heading">
+                    <div>
+                      <span className={`severity-badge severity-${incident.severity}`}>
+                        {incident.severity}
+                      </span>
+                      <h3>{incident.type}</h3>
+                    </div>
+                    <span className={`incident-status status-${incident.status}`}>
+                      {incident.status}
+                    </span>
+                  </div>
+
+                  <p className="incident-location">{incident.location}</p>
+                  {incident.description && (
+                    <p className="incident-description">{incident.description}</p>
+                  )}
+
+                  <div className="incident-actions">
+                    {incident.status === 'open' && (
+                      <button
+                        className="secondary-button"
+                        onClick={() => updateIncidentStatus(incident.id, 'investigating')}
+                      >
+                        Start investigation
+                      </button>
+                    )}
+                    {incident.status !== 'resolved' && (
+                      <button
+                        className="primary-button"
+                        onClick={() => updateIncidentStatus(incident.id, 'resolved')}
+                      >
+                        Mark resolved
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+
+              {incidents.length === 0 && (
+                <div className="panel empty-state">No incidents have been reported.</div>
+              )}
             </div>
           </section>
         )}

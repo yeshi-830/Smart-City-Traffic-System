@@ -2307,3 +2307,179 @@ td:first-child strong {
     min-height: 49px;
   }
 }
+
+.forecast-badge {
+  padding: 7px 10px;
+  border-radius: var(--radius-full);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.chart-empty {
+  min-height: 220px;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.recommendations-panel {
+  margin-bottom: 20px;
+}
+
+.recommendation-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recommendation-row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 10px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recommendation-row:hover {
+  border-color: #cbc5ff;
+  background: var(--primary-soft);
+}
+
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+
+.priority-critical {
+  background: var(--danger);
+  box-shadow: 0 0 0 4px var(--danger-bg);
+}
+
+.recommendation-row strong {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.recommendation-row p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.recommendation-action {
+  grid-column: 2;
+  align-self: end;
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.signal-mode-button {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.incident-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.incident-card {
+  min-height: 210px;
+}
+
+.incident-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.incident-heading h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+
+.severity-badge,
+.incident-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-full);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.severity-badge {
+  padding: 5px 8px;
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.severity-critical {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.severity-high {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.incident-status {
+  padding: 6px 9px;
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+}
+
+.status-resolved {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.incident-location {
+  margin: 16px 0 4px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.incident-description {
+  min-height: 38px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.incident-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+@media (max-width: 1100px) {
+  .recommendation-list {
+    grid-template-columns: 1fr;
+  }
+
+  .recommendation-row {
+    min-height: 86px;
+  }
+
+  .incident-list {
+    grid-template-columns: 1fr;
+  }
+}

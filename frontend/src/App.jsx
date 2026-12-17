@@ -34,6 +34,7 @@ function extractIntersections(payload) {
 
 function App() {
   const [activePage, setActivePage] = useState('overview')
+  const [mapView, setMapView] = useState('3d')
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
   const [areaFilter, setAreaFilter] = useState('All')
@@ -632,38 +633,183 @@ function App() {
               <div className="panel traffic-panel">
                 <div className="panel-heading">
                   <div>
-                    <h3>Traffic flow overview</h3>
-                    <p>Illustrative road congestion by area</p>
+                    <h3>City traffic view</h3>
+                    <p>Illustrative city scene with backend traffic metrics</p>
                   </div>
 
-                  <span className="small-tag">DEMO MAP</span>
-                </div>
-
-                <div
-                  className="traffic-map"
-                  role="img"
-                  aria-label="Illustrative map of traffic congestion"
-                >
-                  <div className="map-grid" />
-                  <div className="map-road road-one"><span /></div>
-                  <div className="map-road road-two"><span /></div>
-                  <div className="map-road road-three"><span /></div>
-                  <div className="map-road road-four"><span /></div>
-                  <div className="map-road road-five"><span /></div>
-                  <div className="map-label label-bole">BOLE</div>
-                  <div className="map-label label-meskel">MESKEL SQ.</div>
-                  <div className="map-label label-mexico">MEXICO SQ.</div>
-                  <div className="map-label label-cmc">CMC</div>
-                  <div className="map-pin pin-one heavy-pin"><span>!</span></div>
-                  <div className="map-pin pin-two moderate-pin"><span>!</span></div>
-                  <div className="map-pin pin-three clear-pin"><span>✓</span></div>
-                  <div className="map-pin pin-four heavy-pin"><span>!</span></div>
-
-                  <div className="map-caption">
-                    <span className="pulse-dot" />
-                    Illustrative traffic map
+                  <div className="map-view-switch" role="group" aria-label="City map view">
+                    <button
+                      type="button"
+                      className={mapView === '3d' ? 'view-active' : ''}
+                      aria-pressed={mapView === '3d'}
+                      onClick={() => setMapView('3d')}
+                    >
+                      3D view
+                    </button>
+                    <button
+                      type="button"
+                      className={mapView === '2d' ? 'view-active' : ''}
+                      aria-pressed={mapView === '2d'}
+                      onClick={() => setMapView('2d')}
+                    >
+                      2D map
+                    </button>
                   </div>
                 </div>
+
+                {mapView === '3d' ? (
+                  <div className="city-scene">
+                    <svg
+                      className="city-scene-art"
+                      viewBox="0 0 800 340"
+                      role="img"
+                      aria-label={`Illustrative 3D city traffic view with ${roads.length} monitored intersections`}
+                      preserveAspectRatio="xMidYMid slice"
+                    >
+                      <defs>
+                        <linearGradient id="citySky" x1="0" x2="0" y1="0" y2="1">
+                          <stop offset="0%" stopColor="#162d3e" />
+                          <stop offset="100%" stopColor="#31565a" />
+                        </linearGradient>
+                        <linearGradient id="cityGround" x1="0" x2="1" y1="0" y2="1">
+                          <stop offset="0%" stopColor="#47685b" />
+                          <stop offset="100%" stopColor="#263f3e" />
+                        </linearGradient>
+                        <filter id="buildingShadow" x="-30%" y="-30%" width="160%" height="180%">
+                          <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#07131c" floodOpacity=".35" />
+                        </filter>
+                      </defs>
+                      <rect width="800" height="340" fill="url(#citySky)" />
+                      <circle cx="690" cy="58" r="25" fill="#f3c878" opacity=".8" />
+                      <path d="M0 166 75 119l55 34 85-65 76 54 88-76 90 76 76-43 70 48 69-47 116 65v175H0Z" fill="#294549" />
+                      <path d="M0 206 103 151l81 51 84-59 80 54 84-65 86 66 78-49 87 58 76-44 41 25v152H0Z" fill="#35534d" />
+                      <polygon points="40,217 400,44 760,217 400,330" fill="url(#cityGround)" />
+                      <path d="m49 224 350-168M101 250 451 82M158 277 508 109M218 305 568 136M273 324 624 157" stroke="#719080" strokeOpacity=".22" strokeWidth="1" />
+                      <path d="m121 176 351 174M204 136l351 174M286 96l351 174M370 57l351 174" stroke="#719080" strokeOpacity=".22" strokeWidth="1" />
+                      <path d="M118 192 400 56 684 193" fill="none" stroke="#202f36" strokeWidth="35" />
+                      <path d="M84 235 400 83 718 237" fill="none" stroke="#202f36" strokeWidth="32" />
+                      <path d="M190 290 400 188 613 291" fill="none" stroke="#202f36" strokeWidth="30" />
+                      <path d="M118 192 400 56 684 193M84 235 400 83 718 237M190 290 400 188 613 291" fill="none" stroke="#b7c1ad" strokeOpacity=".7" strokeWidth="1.5" strokeDasharray="9 10" />
+                      <g filter="url(#buildingShadow)">
+                        <g>
+                          <polygon points="176,147 209,130 243,147 209,164" fill="#c6b99b" />
+                          <polygon points="176,147 209,164 209,204 176,187" fill="#7b776d" />
+                          <polygon points="209,164 243,147 243,187 209,204" fill="#96917f" />
+                          <polygon points="176,147 209,130 243,147 209,164" fill="#e2d4b2" />
+                          <path d="M183 155v25m12-19v25m23-18v25m12-31v25" stroke="#efe2c4" strokeOpacity=".65" strokeWidth="3" />
+                        </g>
+                        <g>
+                          <polygon points="286,116 321,98 354,115 320,133" fill="#a9b5b1" />
+                          <polygon points="286,116 320,133 320,180 286,163" fill="#687f80" />
+                          <polygon points="320,133 354,115 354,162 320,180" fill="#819493" />
+                          <polygon points="286,116 321,98 354,115 320,133" fill="#d2ded7" />
+                          <path d="M294 124v28m13-21v28m22-27v27m13-35v27" stroke="#d7e5df" strokeOpacity=".7" strokeWidth="3" />
+                        </g>
+                        <g>
+                          <polygon points="430,106 470,86 510,106 470,126" fill="#b9ac91" />
+                          <polygon points="430,106 470,126 470,174 430,154" fill="#716e64" />
+                          <polygon points="470,126 510,106 510,154 470,174" fill="#918b78" />
+                          <polygon points="430,106 470,86 510,106 470,126" fill="#ded0ae" />
+                          <path d="M438 115v28m15-21v28m30-30v29m17-38v28" stroke="#eee0bf" strokeOpacity=".65" strokeWidth="3" />
+                        </g>
+                        <g>
+                          <polygon points="558,168 592,151 628,169 594,187" fill="#aebdb0" />
+                          <polygon points="558,168 594,187 594,222 558,204" fill="#627c70" />
+                          <polygon points="594,187 628,169 628,204 594,222" fill="#819587" />
+                          <polygon points="558,168 592,151 628,169 594,187" fill="#d2dfd0" />
+                          <path d="M566 177v20m15-13v21m29-34v20m10-15v18" stroke="#dce8d9" strokeOpacity=".65" strokeWidth="3" />
+                        </g>
+                        <g>
+                          <polygon points="270,226 299,211 330,227 300,243" fill="#b9b08f" />
+                          <polygon points="270,226 300,243 300,273 270,256" fill="#766f5f" />
+                          <polygon points="300,243 330,227 330,257 300,273" fill="#99917b" />
+                          <polygon points="270,226 299,211 330,227 300,243" fill="#ddd1ad" />
+                        </g>
+                        <g>
+                          <polygon points="472,228 505,211 537,227 504,244" fill="#aeb8a4" />
+                          <polygon points="472,228 504,244 504,274 472,257" fill="#64776b" />
+                          <polygon points="504,244 537,227 537,257 504,274" fill="#819083" />
+                          <polygon points="472,228 505,211 537,227 504,244" fill="#d2dcc8" />
+                        </g>
+                      </g>
+                      {roads.slice(0, 4).map((road, index) => {
+                        const points = [
+                          [400, 86],
+                          [282, 169],
+                          [510, 192],
+                          [400, 250],
+                        ]
+                        const [x, y] = points[index]
+                        const level = String(road.level).toLowerCase()
+                        const color = level === 'heavy'
+                          ? '#f27569'
+                          : level === 'moderate'
+                            ? '#f2bb59'
+                            : '#62d8aa'
+
+                        return (
+                          <g key={road.id} transform={`translate(${x} ${y})`}>
+                            <circle r="13" fill={color} opacity=".2" />
+                            <circle r="6" fill={color} stroke="#f6f7ed" strokeWidth="2" />
+                            <rect x="-45" y="12" width="90" height="19" rx="9.5" fill="#10242a" fillOpacity=".86" />
+                            <text x="0" y="25" fill="#f5f7ef" fontSize="9" fontWeight="700" textAnchor="middle">
+                              {road.area}
+                            </text>
+                          </g>
+                        )
+                      })}
+                      <g transform="translate(331 147) rotate(-26)">
+                        <rect width="20" height="9" rx="3" fill="#f4c15e" />
+                        <rect x="4" y="2" width="8" height="3" rx="1" fill="#fff1c8" />
+                      </g>
+                      <g transform="translate(553 230) rotate(28)">
+                        <rect width="19" height="9" rx="3" fill="#7fb8f1" />
+                        <rect x="4" y="2" width="8" height="3" rx="1" fill="#dceeff" />
+                      </g>
+                      <g transform="translate(348 260) rotate(-26)">
+                        <rect width="17" height="8" rx="3" fill="#f28a78" />
+                      </g>
+                    </svg>
+                    <div className="city-scene-badge">
+                      <span className="pulse-dot" />
+                      3D city schematic
+                    </div>
+                    <div className="city-scene-total">
+                      <span>Vehicles / hour</span>
+                      <strong>{totalVehicles.toLocaleString()}</strong>
+                      <small>{roads.length} monitored intersections</small>
+                    </div>
+                    <div className="city-scene-note">
+                      Illustrative layout · live traffic metrics
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className="traffic-map"
+                    role="img"
+                    aria-label="Illustrative 2D map of traffic congestion"
+                  >
+                    <div className="map-grid" />
+                    <div className="map-road road-one"><span /></div>
+                    <div className="map-road road-two"><span /></div>
+                    <div className="map-road road-three"><span /></div>
+                    <div className="map-road road-four"><span /></div>
+                    <div className="map-road road-five"><span /></div>
+                    <div className="map-label label-bole">BOLE</div>
+                    <div className="map-label label-meskel">MESKEL SQ.</div>
+                    <div className="map-label label-mexico">MEXICO SQ.</div>
+                    <div className="map-label label-cmc">CMC</div>
+                    <div className="map-pin pin-one heavy-pin"><span>!</span></div>
+                    <div className="map-pin pin-two moderate-pin"><span>!</span></div>
+                    <div className="map-pin pin-three clear-pin"><span>✓</span></div>
+                    <div className="map-pin pin-four heavy-pin"><span>!</span></div>
+
+                    <div className="map-caption">
+                      <span className="pulse-dot" />
+                      Illustrative 2D traffic map
+                    </div>
+                  </div>
+                )}
 
                 <div className="map-legend">
                   <span><i className="legend-dot clear-dot" /> Clear</span>

@@ -44,6 +44,7 @@ import type {
   IncidentSeverity,
   IncidentStatus,
   Intersection,
+  TrafficAlert,
 } from "./types";
 
 type Theme = "light" | "dark";
@@ -351,6 +352,8 @@ function App() {
     useState("all");
   const [statusFilter, setStatusFilter] =
     useState("all");
+  const [alertStatusFilter, setAlertStatusFilter] =
+    useState("all");
 
   const [selectedIntersection, setSelectedIntersection] =
     useState<string | null>(null);
@@ -538,6 +541,14 @@ function App() {
     });
   }, [incidents, search, severityFilter, statusFilter]);
 
+  const filteredAlerts = useMemo(() => {
+    const alerts = dashboard?.alerts ?? [];
+
+    return alertStatusFilter === "all"
+      ? alerts
+      : alerts.filter((alert) => alert.status === alertStatusFilter);
+  }, [dashboard?.alerts, alertStatusFilter]);
+
   const trafficData = useMemo(() => {
     const points = dashboard?.trend ?? [];
 
@@ -572,6 +583,34 @@ function App() {
         requestError instanceof Error
           ? requestError.message
           : "Unable to update incident.",
+      );
+    }
+  }
+
+  async function changeAlertStatus(
+    id: number,
+    status: TrafficAlert["status"],
+  ) {
+    try {
+      await api<TrafficAlert>(
+        `/api/alerts/${id}/status`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ status }),
+        },
+      );
+
+      await refresh();
+      showToast(
+        `Alert marked as ${status === "acknowledged"
+          ? "acknowledged"
+          : status}.`,
+      );
+    } catch (requestError) {
+      showToast(
+        requestError instanceof Error
+          ? requestError.message
+          : "Unable to update alert.",
       );
     }
   }
@@ -1000,7 +1039,15 @@ function App() {
                 </p>
               ) : (
                 activeIncidents.slice(0, 5).map((incident) => (
-                  <div className="notification-item" key={incident.id}>
+                  <button
+                    className="notification-item"
+                    key={incident.id}
+                    type="button"
+                    onClick={() => {
+                      setNotificationsOpen(false);
+                      navigate("incidents");
+                    }}
+                  >
                     <span className={`severity-dot ${incident.severity}`} />
 
                     <div>
@@ -1008,7 +1055,7 @@ function App() {
                       <span>{incident.location}</span>
                       <small>{formatTime(incident.reportedAt)}</small>
                     </div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -1336,6 +1383,21 @@ function App() {
                   </select>
                 </div>
 
+                {(search || severityFilter !== "all" || statusFilter !== "all") && (
+                  <button
+                    className="text-button"
+                    type="button"
+                    onClick={() => {
+                      setSearch("");
+                      setSeverityFilter("all");
+                      setStatusFilter("all");
+                    }}
+                  >
+                    <X size={14} />
+                    Clear filters
+                  </button>
+                )}
+
                 <button
                   className="secondary-button"
                   onClick={() => downloadCsv(filteredIncidents)}
@@ -1599,24 +1661,64 @@ function App() {
                   <h3>Traffic alerts</h3>
                   <p>Alerts derived from observed data and configured thresholds.</p>
                 </div>
-                <span className="demo-tag">NOTIFICATION RULES</span>
+                <div className="filter-control alert-status-filter">
+                  <Activity size={15} />
+                  <select
+                    value={alertStatusFilter}
+                    onChange={(event) => setAlertStatusFilter(event.target.value)}
+                    aria-label="Filter alerts by status"
+                  >
+                    <option value="all">All statuses</option>
+                    <option value="open">Open</option>
+                    <option value="acknowledged">Acknowledged</option>
+                    <option value="resolved">Resolved</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="incident-list">
-                {(dashboard?.alerts ?? []).length === 0 ? (
+              <div className="alert-list">
+                {filteredAlerts.length === 0 ? (
                   <div className="empty-state">
                     <ShieldCheck size={28} />
-                    <strong>No open alerts</strong>
-                    <span>Run traffic analysis to evaluate the latest observations.</span>
+                    <strong>No matching alerts</strong>
+                    <span>Change the status filter or run traffic analysis.</span>
                   </div>
                 ) : (
-                  (dashboard?.alerts ?? []).map((alert) => (
-                    <article className="incident-row" key={alert.id}>
+                  filteredAlerts.map((alert) => (
+                    <article className="alert-card" key={alert.id}>
                       <span className={`severity-dot ${alert.severity}`} />
-                      <div className="incident-row-main">
-                        <strong>{alert.title}</strong>
+                      <div className="alert-main">
+                        <div className="alert-title-row">
+                          <strong>{alert.title}</strong>
+                          <span className={`status-badge ${alert.status}`}>
+                            {alert.status === "acknowledged"
+                              ? "Acknowledged"
+                              : alert.status.charAt(0).toUpperCase() + alert.status.slice(1)}
+                          </span>
+                        </div>
                         <p>{alert.message}</p>
-                        <small>{formatTime(alert.createdAt)} · {alert.status}</small>
+                        <small>{formatTime(alert.createdAt)} · {alert.alertType.replace("_", " ")}</small>
+                      </div>
+                      <div className="alert-actions">
+                        {alert.status === "open" && (
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => void changeAlertStatus(alert.id, "acknowledged")}
+                          >
+                            Acknowledge
+                          </button>
+                        )}
+                        {alert.status !== "resolved" && (
+                          <button
+                            type="button"
+                            className="primary-button"
+                            onClick={() => void changeAlertStatus(alert.id, "resolved")}
+                          >
+                            <Check size={15} />
+                            Resolve
+                          </button>
+                        )}
                       </div>
                     </article>
                   ))

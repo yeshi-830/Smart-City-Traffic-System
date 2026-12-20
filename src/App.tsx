@@ -1643,11 +1643,11 @@ function App() {
                 </label>
 
                 <label>
-                  Authorized operator key *
+                  Operator key (authorizes operational changes) *
                   <input
                     required
                     type="password"
-                    autoComplete="current-password"
+                    autoComplete="off"
                     value={operatorKey}
                     onChange={(event) => setOperatorKey(event.target.value)}
                     placeholder="32+ character server key"

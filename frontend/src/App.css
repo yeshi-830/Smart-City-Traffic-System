@@ -2595,3 +2595,56 @@ td:first-child strong {
     grid-template-columns: 1fr;
   }
 }
+
+/* Give dashboard controls clear, restrained feedback without changing content. */
+.nav-item,
+.icon-button,
+.primary-button,
+.secondary-button,
+.period-tabs button,
+.map-view-switch button {
+  transition:
+    transform var(--transition-fast),
+    color var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.recommendation-row,
+.incident-card,
+.signal-card {
+  transition:
+    transform var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.recommendation-row:focus-visible {
+  outline: 3px solid rgb(81 69 217 / 30%);
+  outline-offset: 3px;
+}
+
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .recommendation-row:hover,
+  .incident-card:hover,
+  .signal-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

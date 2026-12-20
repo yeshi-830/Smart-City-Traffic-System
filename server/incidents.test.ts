@@ -11,6 +11,7 @@ import { after, before, test } from "node:test";
 const previousNodeEnv = process.env.NODE_ENV;
 const previousDatabasePath = process.env.TRAFFIC_DB_PATH;
 const previousOperatorKey = process.env.AYKEL_OPERATOR_KEY;
+const testOperatorKey = "test-operator-key-0123456789-abcdefgh";
 const testDirectory = mkdtempSync(join(tmpdir(), "traffic-api-test-"));
 
 let server: Server;
@@ -22,7 +23,7 @@ let recordTrafficReadings: typeof import("./database.js").recordTrafficReadings;
 before(async () => {
   process.env.NODE_ENV = "test";
   process.env.TRAFFIC_DB_PATH = join(testDirectory, "traffic.sqlite");
-  process.env.AYKEL_OPERATOR_KEY = "test-operator-key";
+  process.env.AYKEL_OPERATOR_KEY = testOperatorKey;
 
   const appModule = await import("./index.js");
   const databaseModule = await import("./database.js");
@@ -111,7 +112,10 @@ test("incident API supports creation, retrieval, updates, and validation", async
       `${baseUrl}/api/incidents/${created.id}/status`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-aykel-operator-key": testOperatorKey,
+        },
         body: JSON.stringify({ status: "investigating" }),
       },
     );
@@ -147,7 +151,10 @@ test("incident API supports creation, retrieval, updates, and validation", async
       `${baseUrl}/api/incidents/${created.id}/status`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-aykel-operator-key": testOperatorKey,
+        },
         body: JSON.stringify({ status: "closed" }),
       },
     );
@@ -160,7 +167,10 @@ test("incident API supports creation, retrieval, updates, and validation", async
       `${baseUrl}/api/incidents/999999/status`,
       {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-aykel-operator-key": testOperatorKey,
+        },
         body: JSON.stringify({ status: "resolved" }),
       },
     );
@@ -261,7 +271,10 @@ test("health and traffic-history endpoints use the SQLite database", async (t) =
 test("signal mode updates persist in SQLite and malformed JSON returns an API error", async () => {
   const updateResponse = await fetch(
     `${baseUrl}/api/intersections/j-01/optimize`,
-    { method: "POST" },
+    {
+      method: "POST",
+      headers: { "x-aykel-operator-key": testOperatorKey },
+    },
   );
   assert.equal(updateResponse.status, 200);
   const updated = await updateResponse.json() as { mode: string };
@@ -296,7 +309,19 @@ test("manual and simulated traffic observations are validated and labeled", asyn
         notes: "Test observation",
       }),
     });
-    assert.equal(response.status, 503);
+    assert.equal(response.status, 401);
+  });
+
+  await t.test("rejects an incorrect operator key", async () => {
+    const response = await fetch(`${baseUrl}/api/traffic/observations`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-aykel-operator-key": "incorrect-operator-key",
+      },
+      body: JSON.stringify({ intersectionId: "j-01" }),
+    });
+    assert.equal(response.status, 401);
   });
 
   await t.test("accepts authorized manual categories with a matching vehicle count", async () => {
@@ -305,7 +330,7 @@ test("manual and simulated traffic observations are validated and labeled", asyn
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-aykel-operator-key": "test-operator-key",
+        "x-aykel-operator-key": testOperatorKey,
       },
       body: JSON.stringify({
         intersectionId: "j-01",
@@ -332,7 +357,10 @@ test("manual and simulated traffic observations are validated and labeled", asyn
   await t.test("generates a simulated observation with category totals", async () => {
     const response = await fetch(`${baseUrl}/api/traffic/observations/simulate`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-aykel-operator-key": testOperatorKey,
+      },
       body: JSON.stringify({ intersectionId: "j-01" }),
     });
     assert.equal(response.status, 201);
@@ -362,7 +390,10 @@ test("manual and simulated traffic observations are validated and labeled", asyn
   await t.test("creates and lists rule-based analysis", async () => {
     const response = await fetch(`${baseUrl}/api/traffic/analysis`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-aykel-operator-key": testOperatorKey,
+      },
       body: JSON.stringify({
         intersectionId: "j-01",
         sourceId: "manual",

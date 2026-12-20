@@ -269,6 +269,12 @@ test("health and traffic-history endpoints use the SQLite database", async (t) =
 });
 
 test("signal mode updates persist in SQLite and malformed JSON returns an API error", async () => {
+  const unauthorizedUpdate = await fetch(
+    `${baseUrl}/api/intersections/j-01/optimize`,
+    { method: "POST" },
+  );
+  assert.equal(unauthorizedUpdate.status, 401);
+
   const updateResponse = await fetch(
     `${baseUrl}/api/intersections/j-01/optimize`,
     {
@@ -292,6 +298,24 @@ test("signal mode updates persist in SQLite and malformed JSON returns an API er
 });
 
 test("manual and simulated traffic observations are validated and labeled", async (t) => {
+  await t.test("disables operator actions when the configured key is too short", async () => {
+    const configuredKey = process.env.AYKEL_OPERATOR_KEY;
+    process.env.AYKEL_OPERATOR_KEY = "short";
+
+    try {
+      const response = await fetch(
+        `${baseUrl}/api/intersections/j-01/optimize`,
+        {
+          method: "POST",
+          headers: { "x-aykel-operator-key": testOperatorKey },
+        },
+      );
+      assert.equal(response.status, 503);
+    } finally {
+      process.env.AYKEL_OPERATOR_KEY = configuredKey;
+    }
+  });
+
   await t.test("rejects manual submission without an authorized operator key", async () => {
     const response = await fetch(`${baseUrl}/api/traffic/observations`, {
       method: "POST",

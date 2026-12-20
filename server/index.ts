@@ -664,7 +664,12 @@ app.get("/api/monitoring", (_request, response) => {
 
 
 app.post("/api/intersections/:id/optimize", requireOperator, (request, response) => {
-  const intersection = getIntersection(request.params.id);
+  const intersectionId = request.params.id;
+  if (typeof intersectionId !== "string") {
+    response.status(400).json({ error: "A valid intersection ID is required." });
+    return;
+  }
+  const intersection = getIntersection(intersectionId);
   if (!intersection) {
     response.status(404).json({ error: "Intersection not found." });
     return;
@@ -791,7 +796,12 @@ app.get("/api/traffic", (request, response) => {
 });
 
 app.post("/api/optimize/:id", requireOperator, (request, response) => {
-  const intersection = getIntersection(request.params.id);
+  const intersectionId = request.params.id;
+  if (typeof intersectionId !== "string") {
+    response.status(400).json({ error: "A valid intersection ID is required." });
+    return;
+  }
+  const intersection = getIntersection(intersectionId);
   if (!intersection) {
     response.status(404).json({ error: "Intersection not found." });
     return;

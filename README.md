@@ -32,7 +32,10 @@ npm run dev
 Copy `.env.example` to `.env` when configuration is needed. Express does not load `.env`
 automatically in this Phase 1 foundation; configure variables in the process environment
 or add a package that loads it before server startup. Set a strong
-`AYKEL_OPERATOR_KEY` before allowing manual submissions.
+`AYKEL_OPERATOR_KEY` before allowing operator actions. Generate at least 32 random bytes
+(for example, `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`)
+and keep the result out of source control. The dashboard accepts this key in its manual
+observation form; it is held in memory only and is not saved in browser storage.
 
 Open the URL printed by Vite (normally `http://localhost:5173`). The Express API runs at `http://localhost:4000`, and Vite proxies `/api` requests to it. The SQLite database is created at `data/traffic.sqlite` on the first run.
 
@@ -48,6 +51,20 @@ npm start
 ```
 
 The Express server serves the compiled client and API on port `4000`. Set `PORT` to change the HTTP port or `TRAFFIC_DB_PATH` to choose a different SQLite file.
+
+## Security boundary
+
+SQLite is an embedded database and does not provide database-user/password authentication.
+Protect the database file and its containing directory with the operating-system account
+used by the service. Operational API writes (manual/simulated observations, analysis,
+signal-mode changes, and incident/alert status changes) require the configured operator
+key, compared in constant time; missing or shorter-than-32-byte server keys disable those
+operations. Community incident reports remain intentionally public.
+
+This shared-key gate is a security improvement for this single-service foundation, not
+enterprise identity management. Before public or multi-organization deployment, add
+TLS termination, per-user identity through the organization’s identity provider, role-based
+authorization, audit logging, rate limiting, and managed database backups/access controls.
 
 ## API
 

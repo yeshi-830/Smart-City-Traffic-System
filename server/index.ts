@@ -1,4 +1,5 @@
 import express from "express";
+import { timingSafeEqual } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
@@ -34,6 +35,35 @@ const app = express();
 const port = Number(process.env.PORT ?? 4000);
 
 app.use(express.json({ limit: "32kb" }));
+
+const requireOperator: express.RequestHandler = (request, response, next) => {
+  const expectedKey = process.env.AYKEL_OPERATOR_KEY;
+  const suppliedKey = request.header("x-aykel-operator-key");
+
+  if (!expectedKey || Buffer.byteLength(expectedKey, "utf8") < 32) {
+    response.status(503).json({
+      error: "Operator authorization is not configured with a sufficiently long key.",
+    });
+    return;
+  }
+
+  if (!suppliedKey) {
+    response.status(401).json({ error: "A valid operator key is required." });
+    return;
+  }
+
+  const expectedBuffer = Buffer.from(expectedKey, "utf8");
+  const suppliedBuffer = Buffer.from(suppliedKey, "utf8");
+  if (
+    expectedBuffer.length !== suppliedBuffer.length
+    || !timingSafeEqual(expectedBuffer, suppliedBuffer)
+  ) {
+    response.status(401).json({ error: "A valid operator key is required." });
+    return;
+  }
+
+  next();
+};
 
 app.get("/api/health", (_request, response) => {
   try {
@@ -100,17 +130,8 @@ app.get("/api/traffic/observations", (request, response) => {
   });
 });
 
-app.post("/api/traffic/observations", (request, response) => {
+app.post("/api/traffic/observations", requireOperator, (request, response) => {
   const body = request.body as Record<string, unknown>;
-  const operatorKey = process.env.AYKEL_OPERATOR_KEY;
-  const suppliedKey = request.header("x-aykel-operator-key");
-
-  if (!operatorKey || suppliedKey !== operatorKey) {
-    response.status(503).json({
-      error: "Manual observations require a configured authorized operator key.",
-    });
-    return;
-  }
 
   const intersectionId =
     typeof body.intersectionId === "string" ? body.intersectionId : "";
@@ -188,7 +209,7 @@ app.post("/api/traffic/observations", (request, response) => {
   }
 });
 
-app.post("/api/traffic/observations/simulate", (request, response) => {
+app.post("/api/traffic/observations/simulate", requireOperator, (request, response) => {
   const simulatedEnabled =
     process.env.NODE_ENV === "test"
     || process.env.ALLOW_SIMULATED_DATA !== "false";
@@ -293,7 +314,7 @@ app.get("/api/traffic/analysis", (request, response) => {
   });
 });
 
-app.post("/api/traffic/analysis", (request, response) => {
+app.post("/api/traffic/analysis", requireOperator, (request, response) => {
   const body = request.body as Record<string, unknown>;
   const intersectionId =
     typeof body.intersectionId === "string" ? body.intersectionId : null;
@@ -371,7 +392,7 @@ app.get("/api/alerts", (request, response) => {
   });
 });
 
-app.patch("/api/alerts/:id/status", (request, response) => {
+app.patch("/api/alerts/:id/status", requireOperator, (request, response) => {
   const id = Number(request.params.id);
   const status = request.body?.status;
   if (!Number.isSafeInteger(id) || id < 1) {
@@ -642,7 +663,7 @@ app.get("/api/monitoring", (_request, response) => {
 });
 
 
-app.post("/api/intersections/:id/optimize", (request, response) => {
+app.post("/api/intersections/:id/optimize", requireOperator, (request, response) => {
   const intersection = getIntersection(request.params.id);
   if (!intersection) {
     response.status(404).json({ error: "Intersection not found." });
@@ -716,7 +737,7 @@ app.post("/api/incidents", (request, response) => {
   response.status(201).json(incident);
 });
 
-app.patch("/api/incidents/:id/status", (request, response) => {
+app.patch("/api/incidents/:id/status", requireOperator, (request, response) => {
   const id = Number(request.params.id);
   const status = request.body?.status as IncidentStatus;
   const validStatuses: IncidentStatus[] = ["open", "investigating", "resolved"];
@@ -769,7 +790,7 @@ app.get("/api/traffic", (request, response) => {
   });
 });
 
-app.post("/api/optimize/:id", (request, response) => {
+app.post("/api/optimize/:id", requireOperator, (request, response) => {
   const intersection = getIntersection(request.params.id);
   if (!intersection) {
     response.status(404).json({ error: "Intersection not found." });

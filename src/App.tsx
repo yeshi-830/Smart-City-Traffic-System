@@ -398,6 +398,15 @@ function App() {
     }, 3500);
   }, []);
 
+  function operatorHeaders(): Record<string, string> | null {
+    if (!operatorKey) {
+      showToast("Enter the configured operator key to perform this action.");
+      return null;
+    }
+
+    return { "x-aykel-operator-key": operatorKey };
+  }
+
   const refresh = useCallback(async (
     showLoading = false,
   ) => {
@@ -564,11 +573,15 @@ function App() {
     id: number,
     status: IncidentStatus,
   ) {
+    const headers = operatorHeaders();
+    if (!headers) return;
+
     try {
       await api<Incident>(
         `/api/incidents/${id}/status`,
         {
           method: "PATCH",
+          headers,
           body: JSON.stringify({ status }),
         },
       );
@@ -591,11 +604,15 @@ function App() {
     id: number,
     status: TrafficAlert["status"],
   ) {
+    const headers = operatorHeaders();
+    if (!headers) return;
+
     try {
       await api<TrafficAlert>(
         `/api/alerts/${id}/status`,
         {
           method: "PATCH",
+          headers,
           body: JSON.stringify({ status }),
         },
       );
@@ -676,10 +693,8 @@ function App() {
       showToast("Please select an intersection.");
       return;
     }
-    if (!operatorKey) {
-      showToast("Enter the configured authorized operator key.");
-      return;
-    }
+    const headers = operatorHeaders();
+    if (!headers) return;
 
     const categoryFields = [
       "cars",
@@ -705,7 +720,7 @@ function App() {
     try {
       await api<{ observation: unknown }>("/api/traffic/observations", {
         method: "POST",
-        headers: { "x-aykel-operator-key": operatorKey },
+        headers,
         body: JSON.stringify({
           intersectionId: observation.intersectionId,
           observedAt: new Date(observation.observedAt).toISOString(),
@@ -728,10 +743,17 @@ function App() {
   }
 
   async function generateSimulatedObservation() {
+    const headers = operatorHeaders();
+    if (!headers) return;
+
     try {
       await api<{ observation: unknown }>(
         "/api/traffic/observations/simulate",
-        { method: "POST", body: JSON.stringify({ intersectionId: selectedIntersection }) },
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ intersectionId: selectedIntersection }),
+        },
       );
       await refresh();
       showToast("A simulated observation was generated.");
@@ -745,10 +767,13 @@ function App() {
   }
 
   async function toggleSignal(intersection: Intersection) {
+    const headers = operatorHeaders();
+    if (!headers) return;
+
     try {
       await api<Intersection>(
         `/api/intersections/${intersection.id}/optimize`,
-        { method: "POST" },
+        { method: "POST", headers },
       );
 
       await refresh();
@@ -1622,9 +1647,10 @@ function App() {
                   <input
                     required
                     type="password"
+                    autoComplete="current-password"
                     value={operatorKey}
                     onChange={(event) => setOperatorKey(event.target.value)}
-                    placeholder="Configured server operator key"
+                    placeholder="32+ character server key"
                   />
                 </label>
 

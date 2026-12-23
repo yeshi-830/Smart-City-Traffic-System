@@ -669,8 +669,7 @@ app.post("/api/intersections/:id/optimize", requireOperator, (request, response)
     response.status(400).json({ error: "A valid intersection ID is required." });
     return;
   }
-  nfcmfhmmmmmmmmmmmmmmm
-  
+  nfcmfhmmmmmmmmmmmmm
   const intersection = getIntersection(intersectionId);
   if (!intersection) {
     response.status(404).json({ error: "Intersection not found." });

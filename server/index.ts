@@ -25,6 +25,9 @@ import {
   updateIncidentStatus,
   updateTrafficAlertStatus,
   updateSignalMode,
+  addAuditLog,
+  listAuditLog,
+  listIncidentUpdates,
   type IncidentSeverity,
   type IncidentStatus,
 } from "./database.js";

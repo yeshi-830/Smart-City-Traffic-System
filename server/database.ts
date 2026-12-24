@@ -28,6 +28,28 @@ export interface Incident {
   reportedAt: string;
 }
 
+export interface IncidentUpdate {
+  id: number;
+  incidentId: number;
+  previousStatus: IncidentStatus | null;
+  status: IncidentStatus;
+  note: string;
+  actor: string;
+  createdAt: string;
+}
+
+export interface AuditLogRecord {
+  id: number;
+  actor: string;
+  role: "admin" | "operator" | "reporter" | "system";
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  details: string;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
 const seedIntersections: Omit<Intersection, "mode">[] = [
   {
     id: "j-01",
@@ -191,6 +213,13 @@ if (existsSync(migrationPath)) {
   database.exec(migration);
 } else {
   throw new Error(`Required database migration not found: ${migrationPath}`);
+}
+
+const governanceMigrationPath = resolve("server/migrations/002_operations_governance.sql");
+if (existsSync(governanceMigrationPath)) {
+  database.exec(readFileSync(governanceMigrationPath, "utf8"));
+} else {
+  throw new Error(`Required database migration not found: ${governanceMigrationPath}`);
 }
 
 const seedIntersection = database.prepare(`
@@ -424,12 +453,40 @@ export function addIncident(
 export function updateIncidentStatus(
   id: number,
   status: IncidentStatus,
+  note = "",
+  actor = "operator",
 ): boolean {
-  const result = database.prepare(
-    "UPDATE incidents SET status = ? WHERE id = ?",
-  ).run(status, id);
+  const current = getIncident(id);
+  if (!current || current.status === status) {
+    return false;
+  }
 
-  return result.changes > 0;
+  database.exec("BEGIN IMMEDIATE");
+  try {
+    const result = database.prepare(
+      "UPDATE incidents SET status = ? WHERE id = ?",
+    ).run(status, id);
+    if (result.changes > 0) {
+      database.prepare(`
+        INSERT INTO incident_updates
+          (incident_id, previous_status, status, note, actor)
+        VALUES (?, ?, ?, ?, ?)
+      `).run(id, current.status, status, note.slice(0, 500), actor);
+      addAuditLog({
+        actor,
+        role: "operator",
+        action: "incident.status_changed",
+        entityType: "incident",
+        entityId: String(id),
+        details: JSON.stringify({ previousStatus: current.status, status, note: note.slice(0, 500) }),
+      });
+    }
+    database.exec("COMMIT");
+    return result.changes > 0;
+  } catch (error) {
+    database.exec("ROLLBACK");
+    throw error;
+  }
 }
 
 export function updateSignalMode(
@@ -457,6 +514,65 @@ export function getIncident(id: number): Incident | undefined {
     FROM incidents
     WHERE id = ?
   `).get(id) as Incident | undefined;
+}
+
+export function listIncidentUpdates(incidentId: number): IncidentUpdate[] {
+  return database.prepare(`
+    SELECT
+      id,
+      incident_id AS incidentId,
+      previous_status AS previousStatus,
+      status,
+      note,
+      actor,
+      created_at AS createdAt
+    FROM incident_updates
+    WHERE incident_id = ?
+    ORDER BY created_at DESC, id DESC
+  `).all(incidentId) as unknown as IncidentUpdate[];
+}
+
+export function addAuditLog(input: {
+  actor: string;
+  role: AuditLogRecord["role"];
+  action: string;
+  entityType: string;
+  entityId?: string | null;
+  details?: string;
+  ipAddress?: string | null;
+}): void {
+  database.prepare(`
+    INSERT INTO audit_log
+      (actor, role, action, entity_type, entity_id, details, ip_address)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    input.actor.slice(0, 120),
+    input.role,
+    input.action.slice(0, 120),
+    input.entityType.slice(0, 120),
+    input.entityId ?? null,
+    input.details ?? "{}",
+    input.ipAddress ?? null,
+  );
+}
+
+export function listAuditLog(limit = 200): AuditLogRecord[] {
+  const safeLimit = Math.max(1, Math.min(1000, Math.floor(limit)));
+  return database.prepare(`
+    SELECT
+      id,
+      actor,
+      role,
+      action,
+      entity_type AS entityType,
+      entity_id AS entityId,
+      details,
+      ip_address AS ipAddress,
+      created_at AS createdAt
+    FROM audit_log
+    ORDER BY created_at DESC, id DESC
+    LIMIT ?
+  `).all(safeLimit) as unknown as AuditLogRecord[];
 }
 
 export interface TrafficHistoryRecord {

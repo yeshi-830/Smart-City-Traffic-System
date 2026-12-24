@@ -1,8 +1,9 @@
 import express from "express";
 import { timingSafeEqual } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import {
+  database,
   addTrafficAlert,
   addTrafficObservation,
   addTrafficAnalysis,
@@ -75,10 +76,14 @@ const mutationRateLimit: express.RequestHandler = (request, response, next) => {
 app.use("/api", mutationRateLimit);
 
 const requireOperator: express.RequestHandler = (request, response, next) => {
-  const expectedKey = process.env.AYKEL_OPERATOR_KEY;
+  const operatorKey = process.env.AYKEL_OPERATOR_KEY;
+  const adminKey = process.env.AYKEL_ADMIN_KEY;
+  const expectedKeys = [operatorKey, adminKey].filter(
+    (key): key is string => Boolean(key && Buffer.byteLength(key, "utf8") >= 32),
+  );
   const suppliedKey = request.header("x-aykel-operator-key");
 
-  if (!expectedKey || Buffer.byteLength(expectedKey, "utf8") < 32) {
+  if (expectedKeys.length === 0) {
     response.status(503).json({
       error: "Operator authorization is not configured with a sufficiently long key.",
     });
@@ -90,12 +95,13 @@ const requireOperator: express.RequestHandler = (request, response, next) => {
     return;
   }
 
-  const expectedBuffer = Buffer.from(expectedKey, "utf8");
   const suppliedBuffer = Buffer.from(suppliedKey, "utf8");
-  if (
-    expectedBuffer.length !== suppliedBuffer.length
-    || !timingSafeEqual(expectedBuffer, suppliedBuffer)
-  ) {
+  const authorized = expectedKeys.some((expectedKey) => {
+    const expectedBuffer = Buffer.from(expectedKey, "utf8");
+    return expectedBuffer.length === suppliedBuffer.length
+      && timingSafeEqual(expectedBuffer, suppliedBuffer);
+  });
+  if (!authorized) {
     response.status(401).json({ error: "A valid operator key is required." });
     return;
   }
@@ -834,6 +840,28 @@ app.get("/api/audit", requireOperator, (request, response) => {
   response.json({ records: listAuditLog(limit) });
 });
 
+app.post("/api/admin/backups", requireOperator, (request, response) => {
+  try {
+    const backupDirectory = resolve(process.env.TRAFFIC_BACKUP_DIR ?? "data/backups");
+    mkdirSync(backupDirectory, { recursive: true });
+    const filename = `traffic-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`;
+    const backupPath = join(backupDirectory, filename);
+    database.exec(`VACUUM INTO '${backupPath.replace(/'/g, "''")}'`);
+    addAuditLog({
+      actor: "operator",
+      role: "operator",
+      action: "database.backup_created",
+      entityType: "database",
+      entityId: filename,
+      ipAddress: request.ip,
+    });
+    response.status(201).json({ filename, backupPath });
+  } catch (error) {
+    console.error("Database backup failed:", error);
+    response.status(500).json({ error: "Unable to create database backup." });
+  }
+});
+
 app.get("/api/status", (_request, response) => {
   try {
     checkDatabaseConnection();
@@ -969,6 +997,17 @@ if (existsSync(join(builtFrontend, "index.html"))) {
 export { app };
 
 if (process.env.NODE_ENV !== "test") {
+  try {
+    database.exec(`
+      DELETE FROM traffic_observations
+      WHERE observed_at < datetime('now', '-365 days');
+      DELETE FROM audit_log
+      WHERE created_at < datetime('now', '-365 days');
+    `);
+  } catch (error) {
+    console.error("Unable to apply initial data retention:", error);
+  }
+
   const recordSnapshot = () => {
     const readings = listIntersections().map((intersection) => ({
       ...getTrafficReading(intersection),

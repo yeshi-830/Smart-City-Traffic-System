@@ -593,7 +593,7 @@ export interface TrafficHistoryRecord {
   signalPhase: "Green" | "Yellow" | "Red";
   waitSeconds: number;
   recordedAt: string;
-  sourceId: string;
+  sourceId?: string;
 }
 
 export interface Road {
@@ -672,8 +672,9 @@ export function recordTrafficReading(
       speed,
       congestion,
       signal_phase,
-      wait_seconds
-    ) VALUES (?, ?, ?, ?, ?, ?)
+      wait_seconds,
+      source_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(
     input.intersectionId,
     input.vehiclesPerHour,
@@ -681,6 +682,7 @@ export function recordTrafficReading(
     input.congestion,
     input.signalPhase,
     input.waitSeconds,
+    input.sourceId ?? "simulated",
   );
 }
 
@@ -700,6 +702,7 @@ export function listTrafficHistory(
         congestion,
         signal_phase AS signalPhase,
         wait_seconds AS waitSeconds,
+        source_id AS sourceId,
         recorded_at AS recordedAt
       FROM traffic_history
       WHERE intersection_id = ?
@@ -717,6 +720,7 @@ export function listTrafficHistory(
       congestion,
       signal_phase AS signalPhase,
       wait_seconds AS waitSeconds,
+      source_id AS sourceId,
       recorded_at AS recordedAt
     FROM traffic_history
     ORDER BY recorded_at DESC, id DESC
@@ -738,8 +742,9 @@ export function recordTrafficReadings(
       speed,
       congestion,
       signal_phase,
-      wait_seconds
-    ) VALUES (?, ?, ?, ?, ?, ?)
+      wait_seconds,
+      source_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
 
   database.exec("BEGIN IMMEDIATE");
@@ -753,6 +758,7 @@ export function recordTrafficReadings(
         reading.congestion,
         reading.signalPhase,
         reading.waitSeconds,
+        reading.sourceId ?? "simulated",
       );
     }
 

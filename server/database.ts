@@ -222,6 +222,15 @@ if (existsSync(governanceMigrationPath)) {
   throw new Error(`Required database migration not found: ${governanceMigrationPath}`);
 }
 
+const trafficHistoryColumns = database.prepare(
+  "PRAGMA table_info(traffic_history)",
+).all() as Array<{ name: string }>;
+if (!trafficHistoryColumns.some((column) => column.name === "source_id")) {
+  database.exec(
+    "ALTER TABLE traffic_history ADD COLUMN source_id TEXT NOT NULL DEFAULT 'simulated'",
+  );
+}
+
 const seedIntersection = database.prepare(`
   INSERT OR IGNORE INTO intersections
     (id, name, district, latitude, longitude, daily_vehicles)
@@ -584,6 +593,7 @@ export interface TrafficHistoryRecord {
   signalPhase: "Green" | "Yellow" | "Red";
   waitSeconds: number;
   recordedAt: string;
+  sourceId: string;
 }
 
 export interface Road {

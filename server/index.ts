@@ -38,6 +38,41 @@ const app = express();
 const port = Number(process.env.PORT ?? 4000);
 
 app.use(express.json({ limit: "32kb" }));
+app.disable("x-powered-by");
+app.use((_request, response, next) => {
+  response.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  });
+  next();
+});
+
+const mutationBuckets = new Map<string, { count: number; resetAt: number }>();
+const mutationRateLimit: express.RequestHandler = (request, response, next) => {
+  if (!["POST", "PATCH", "PUT", "DELETE"].includes(request.method)) {
+    next();
+    return;
+  }
+
+  const key = request.ip ?? "unknown";
+  const now = Date.now();
+  const current = mutationBuckets.get(key);
+  if (!current || current.resetAt <= now) {
+    mutationBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    next();
+    return;
+  }
+  if (current.count >= 60) {
+    response.set("Retry-After", "60");
+    response.status(429).json({ error: "Too many requests. Please wait before retrying." });
+    return;
+  }
+  current.count += 1;
+  next();
+};
+app.use("/api", mutationRateLimit);
 
 const requireOperator: express.RequestHandler = (request, response, next) => {
   const expectedKey = process.env.AYKEL_OPERATOR_KEY;
@@ -743,12 +778,22 @@ app.post("/api/incidents", (request, response) => {
     status: "open",
     description,
   });
+  addAuditLog({
+    actor: "community-report",
+    role: "reporter",
+    action: "incident.created",
+    entityType: "incident",
+    entityId: String(incident.id),
+    details: JSON.stringify({ location, type, severity: incident.severity }),
+    ipAddress: request.ip,
+  });
   response.status(201).json(incident);
 });
 
 app.patch("/api/incidents/:id/status", requireOperator, (request, response) => {
   const id = Number(request.params.id);
   const status = request.body?.status as IncidentStatus;
+  const note = typeof request.body?.note === "string" ? request.body.note.trim() : "";
   const validStatuses: IncidentStatus[] = ["open", "investigating", "resolved"];
 
   if (!Number.isSafeInteger(id) || id < 1) {
@@ -759,12 +804,34 @@ app.patch("/api/incidents/:id/status", requireOperator, (request, response) => {
     response.status(400).json({ error: "Choose open, investigating, or resolved." });
     return;
   }
-  if (!updateIncidentStatus(id, status)) {
+  if (!updateIncidentStatus(id, status, note, "operator")) {
     response.status(404).json({ error: "Incident not found." });
     return;
   }
 
   response.json(getIncident(id));
+});
+
+app.get("/api/incidents/:id/updates", (request, response) => {
+  const id = Number(request.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    response.status(400).json({ error: "A valid incident ID is required." });
+    return;
+  }
+  if (!getIncident(id)) {
+    response.status(404).json({ error: "Incident not found." });
+    return;
+  }
+  response.json({ updates: listIncidentUpdates(id) });
+});
+
+app.get("/api/audit", requireOperator, (request, response) => {
+  const limit = request.query.limit === undefined ? 200 : Number(request.query.limit);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 1000) {
+    response.status(400).json({ error: "Limit must be a whole number between 1 and 1000." });
+    return;
+  }
+  response.json({ records: listAuditLog(limit) });
 });
 
 app.get("/api/status", (_request, response) => {
@@ -854,14 +921,24 @@ app.post("/api/incident", (request, response) => {
     return;
   }
 
-  response.status(201).json(addIncident({
+  const incident = addIncident({
     intersectionId,
     location,
     type,
     severity,
     status: "open",
     description,
-  }));
+  });
+  addAuditLog({
+    actor: "community-report",
+    role: "reporter",
+    action: "incident.created",
+    entityType: "incident",
+    entityId: String(incident.id),
+    details: JSON.stringify({ location, type, severity }),
+    ipAddress: request.ip,
+  });
+  response.status(201).json(incident);
 });
 
 app.use("/api", (_request, response) => {
